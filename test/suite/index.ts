@@ -3,7 +3,7 @@ import Mocha from "mocha";
 import { glob } from "glob";
 import "./test-setup"; // Import test setup to suppress noisy output
 
-export function run(): Promise<void> {
+export async function run(): Promise<void> {
   const mocha = new Mocha({
     ui: "tdd",
     color: true,
@@ -11,26 +11,21 @@ export function run(): Promise<void> {
 
   const testsRoot = path.resolve(__dirname, "..");
 
+  const files = await glob("**/**.test.js", { cwd: testsRoot });
+  files.forEach((f) => mocha.addFile(path.resolve(testsRoot, f)));
+
   return new Promise((c, e) => {
-    glob("**/**.test.js", { cwd: testsRoot }, (err: any, files: string[]) => {
-      if (err) {
-        return e(err);
-      }
-
-      files.forEach((f) => mocha.addFile(path.resolve(testsRoot, f)));
-
-      try {
-        mocha.run((failures: number) => {
-          if (failures > 0) {
-            e(new Error(`${failures} tests failed.`));
-          } else {
-            c();
-          }
-        });
-      } catch (err) {
-        console.error(err);
-        e(err);
-      }
-    });
+    try {
+      mocha.run((failures: number) => {
+        if (failures > 0) {
+          e(new Error(`${failures} tests failed.`));
+        } else {
+          c();
+        }
+      });
+    } catch (err) {
+      console.error(err);
+      e(err);
+    }
   });
 }

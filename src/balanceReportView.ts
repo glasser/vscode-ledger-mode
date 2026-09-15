@@ -478,7 +478,7 @@ ${ERROR_FORMATTING_CSS}
 
       // Default to 'prices' in the same directory as the ledger file
       return path.join(path.dirname(filePath), "prices");
-    } catch (error) {
+    } catch {
       // If we can't read the file, return default
       return path.join(path.dirname(filePath), "prices");
     }

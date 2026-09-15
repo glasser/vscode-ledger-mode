@@ -48,7 +48,7 @@ suite("Balance Report View Edge Cases", () => {
     try {
       await vscode.commands.executeCommand("ledger.showBalanceReport");
       assert.ok(true, "Command should handle missing price-db gracefully");
-    } catch (error) {
+    } catch {
       // Expected to fail due to missing file, but should not crash
       assert.ok(true, "Command properly handles missing price-db");
     }
@@ -95,7 +95,7 @@ suite("Balance Report View Edge Cases", () => {
     try {
       await vscode.commands.executeCommand("ledger.showBalanceReport");
       assert.ok(true, "Should handle syntax errors gracefully");
-    } catch (error) {
+    } catch {
       // Expected to show error, but not crash
       assert.ok(true, "Properly handles ledger syntax errors");
     }
@@ -199,7 +199,7 @@ P 2024-01-01 EUR $1.20
     try {
       await vscode.commands.executeCommand("ledger.showBalanceReport");
       assert.ok(true, "Should handle empty files");
-    } catch (error) {
+    } catch {
       assert.ok(true, "Properly handles empty ledger files");
     }
   });
@@ -224,7 +224,7 @@ P 2024-01-01 EUR $1.20
     try {
       await vscode.commands.executeCommand("ledger.showBalanceReport");
       assert.ok(true, "Should handle comment-only files");
-    } catch (error) {
+    } catch {
       assert.ok(true, "Properly handles files with no transactions");
     }
   });
@@ -253,7 +253,7 @@ P 2024-01-01 EUR $1.20
       try {
         await vscode.commands.executeCommand("ledger.showBalanceReport");
         assert.ok(true, `Multiple invocation ${i + 1} should work`);
-      } catch (error) {
+      } catch {
         // May fail due to ledger CLI, but shouldn't crash
         assert.ok(true, `Handled error gracefully on invocation ${i + 1}`);
       }
@@ -277,7 +277,7 @@ P 2024-01-01 EUR $1.20
     try {
       await vscode.commands.executeCommand("ledger.showBalanceReport");
       assert.ok(true, "Should handle unsaved files");
-    } catch (error) {
+    } catch {
       // Expected to fail for unsaved files, but should not crash
       assert.ok(true, "Properly handles unsaved files");
     }

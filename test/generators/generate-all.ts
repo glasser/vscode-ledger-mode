@@ -24,7 +24,7 @@ function hasFilesRecursively(dirPath: string): boolean {
       }
     }
     return false;
-  } catch (e) {
+  } catch {
     return false;
   }
 }

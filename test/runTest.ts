@@ -12,7 +12,7 @@ async function main() {
     console.log("Tests path:", extensionTestsPath);
 
     await runTests({ extensionDevelopmentPath, extensionTestsPath });
-  } catch (err) {
+  } catch {
     console.error("Failed to run tests");
     process.exit(1);
   }

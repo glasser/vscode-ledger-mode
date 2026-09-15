@@ -64,7 +64,7 @@ suite("Balance Report View Tests", () => {
       await vscode.commands.executeCommand("ledger.showBalanceReport");
       // Command should handle this gracefully
       assert.ok(true, "Command handled non-ledger file");
-    } catch (error) {
+    } catch {
       assert.ok(true, "Command properly errored on non-ledger file");
     }
   });

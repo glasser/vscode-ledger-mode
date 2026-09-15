@@ -41,7 +41,7 @@ suite("Commands Tests", () => {
 
       // Command should execute without throwing (actual results depend on ledger CLI)
       assert.ok(true);
-    } catch (error) {
+    } catch {
       // If ledger CLI is not available, command may fail
       // console.log('Balance report command failed, ledger CLI may not be available:', error);
     }

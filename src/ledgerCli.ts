@@ -190,7 +190,7 @@ export class LedgerCli {
 
       // Default to 'prices' if no directive found
       return "prices";
-    } catch (error) {
+    } catch {
       // If file can't be read, use default
       return "prices";
     }
