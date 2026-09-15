@@ -1,0 +1,11 @@
+2024-01-01 Opening Balance
+    Assets:Checking              $2000.00
+    Equity:Opening Balances
+
+2024-01-02 ! Pending Transaction
+    Expenses:Food                 $100.00
+    Assets:Checking
+
+2024-01-03 Uncleared Transaction
+    Expenses:Gas                   $50.00
+    Assets:Checking

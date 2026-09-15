@@ -6,7 +6,10 @@ import * as fs from "fs";
 import * as path from "path";
 import * as yaml from "yaml";
 import { LedgerCli } from "../../src/ledgerCli";
-import { ReconcileLedgerInterface } from "../../src/reconcileLedgerInterface";
+import {
+  LedgerPosting,
+  ReconcileLedgerInterface,
+} from "../../src/reconcileLedgerInterface";
 import { getTestCaseDirectories } from "../testUtils";
 
 suite("ReconcileLedgerInterface", () => {
@@ -111,6 +114,82 @@ suite("ReconcileLedgerInterface", () => {
               actualPosting.lineNumber,
               expectedPosting.line_number,
               `Posting line number mismatch for transaction ${i}, posting ${j} in ${testName}`,
+            );
+          }
+        }
+      }
+
+      // Test getLastClearedTransaction if defined (object format, may be null)
+      if (
+        config.account &&
+        config.expected &&
+        "last_cleared_transaction" in config.expected
+      ) {
+        const expectedTransaction = config.expected.last_cleared_transaction;
+        const actualTransaction =
+          await ledgerInterface.getLastClearedTransaction(config.account);
+
+        if (expectedTransaction === null) {
+          assert.strictEqual(
+            actualTransaction,
+            null,
+            `Expected no last cleared transaction for ${testName}`,
+          );
+        } else {
+          assert.ok(
+            actualTransaction,
+            `Expected a last cleared transaction for ${testName}`,
+          );
+          assert.strictEqual(
+            actualTransaction.lineNumber,
+            expectedTransaction.line_number,
+            `Line number mismatch for last cleared transaction in ${testName}`,
+          );
+          assert.strictEqual(
+            actualTransaction.date,
+            expectedTransaction.date,
+            `Date mismatch for last cleared transaction in ${testName}`,
+          );
+          assert.strictEqual(
+            actualTransaction.description,
+            expectedTransaction.description,
+            `Description mismatch for last cleared transaction in ${testName}`,
+          );
+
+          assert.strictEqual(
+            actualTransaction.accountPostings.length,
+            expectedTransaction.account_postings.length,
+            `Posting count mismatch for last cleared transaction in ${testName}`,
+          );
+
+          for (
+            let j = 0;
+            j < expectedTransaction.account_postings.length;
+            j++
+          ) {
+            const expectedPosting = expectedTransaction.account_postings[j];
+            const actualLastClearedPosting: LedgerPosting =
+              actualTransaction.accountPostings[j];
+
+            assert.strictEqual(
+              actualLastClearedPosting.account,
+              expectedPosting.account,
+              `Posting account mismatch for last cleared transaction, posting ${j} in ${testName}`,
+            );
+            assert.strictEqual(
+              actualLastClearedPosting.amount,
+              expectedPosting.amount,
+              `Posting amount mismatch for last cleared transaction, posting ${j} in ${testName}`,
+            );
+            assert.strictEqual(
+              actualLastClearedPosting.status,
+              expectedPosting.status,
+              `Posting status mismatch for last cleared transaction, posting ${j} in ${testName}`,
+            );
+            assert.strictEqual(
+              actualLastClearedPosting.lineNumber,
+              expectedPosting.line_number,
+              `Posting line number mismatch for last cleared transaction, posting ${j} in ${testName}`,
             );
           }
         }

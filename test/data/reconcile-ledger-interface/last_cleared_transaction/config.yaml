@@ -1,0 +1,13 @@
+description: Test getting the most recent cleared transaction for an account
+test_type: last_cleared_transaction
+account: "Assets:Checking"
+expected:
+  last_cleared_transaction:
+    line_number: 9
+    date: "2024/01/05"
+    description: "Most Recent Cleared Transaction"
+    account_postings:
+      - account: "Assets:Checking"
+        amount: "$-75.00"
+        status: "*"
+        line_number: 11

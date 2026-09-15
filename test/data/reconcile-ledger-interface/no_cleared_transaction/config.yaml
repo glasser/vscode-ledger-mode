@@ -1,0 +1,5 @@
+description: Test getting the last cleared transaction when none exist
+test_type: last_cleared_transaction
+account: "Assets:Checking"
+expected:
+  last_cleared_transaction: null

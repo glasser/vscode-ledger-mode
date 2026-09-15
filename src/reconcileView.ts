@@ -14,6 +14,7 @@ interface ReconcileState {
   targetBalance: number | null;
   transactions: ReconciliationEntry[];
   clearedPendingBalance: string;
+  lastClearedTransaction: ReconciliationEntry | null;
   filePath: string;
   reverseOrder: boolean;
   selectedLineNumber: number | null;
@@ -83,6 +84,7 @@ export class ReconcileViewProvider {
       targetBalance: null,
       transactions: [],
       clearedPendingBalance: "$0.00",
+      lastClearedTransaction: null,
       filePath,
       reverseOrder: false,
       selectedLineNumber: null,
@@ -167,6 +169,10 @@ export class ReconcileViewProvider {
         );
       this.state.clearedPendingBalance =
         await ledgerInterface.getClearedAndPendingBalance(this.state.account);
+      this.state.lastClearedTransaction =
+        this.state.transactions.length === 0
+          ? await ledgerInterface.getLastClearedTransaction(this.state.account)
+          : null;
 
       this.panel.webview.html = this.getHtml();
       this.panel.title = `Reconcile: ${this.state.account}`;
@@ -377,8 +383,13 @@ export class ReconcileViewProvider {
       return this.getErrorHtml("No state");
     }
 
-    const { account, targetBalance, transactions, clearedPendingBalance } =
-      this.state;
+    const {
+      account,
+      targetBalance,
+      transactions,
+      clearedPendingBalance,
+      lastClearedTransaction,
+    } = this.state;
 
     // Calculate delta if target is set
     let deltaHtml = "";
@@ -395,26 +406,45 @@ export class ReconcileViewProvider {
     const displayTransactions = this.state.reverseOrder
       ? [...transactions].reverse()
       : transactions;
-    const rows = displayTransactions
-      .map((tx) => {
-        return tx.accountPostings
-          .map((posting) => {
-            const statusIcon = posting.status === "!" ? "!" : "·";
-            const rowClass = posting.status === "!" ? "pending" : "";
-            return `
-            <tr class="${rowClass}" data-line="${posting.lineNumber}" data-status="${posting.status}" tabindex="0">
-              <td class="status">${statusIcon}</td>
-              <td class="line">${tx.lineNumber}</td>
-              <td class="date">${tx.date}</td>
-              <td class="check">${tx.checkCode}</td>
-              <td class="amount">${posting.amount}</td>
-              <td class="description">${this.escapeHtml(tx.description)}</td>
-            </tr>
-          `;
-          })
-          .join("");
-      })
-      .join("");
+
+    let rows: string;
+    if (displayTransactions.length === 0 && lastClearedTransaction) {
+      const lastClearedPosting = lastClearedTransaction.accountPostings[0];
+      rows = `
+        <tr class="info-message-row">
+          <td colspan="6">All transactions cleared. Last cleared transaction:</td>
+        </tr>
+        <tr class="info-message-row">
+          <td class="status">*</td>
+          <td class="line">${lastClearedTransaction.lineNumber}</td>
+          <td class="date">${lastClearedTransaction.date}</td>
+          <td class="check">${lastClearedTransaction.checkCode}</td>
+          <td class="amount">${lastClearedPosting?.amount ?? ""}</td>
+          <td class="description">${this.escapeHtml(lastClearedTransaction.description)}</td>
+        </tr>
+      `;
+    } else {
+      rows = displayTransactions
+        .map((tx) => {
+          return tx.accountPostings
+            .map((posting) => {
+              const statusIcon = posting.status === "!" ? "!" : "·";
+              const rowClass = posting.status === "!" ? "pending" : "";
+              return `
+              <tr class="${rowClass}" data-line="${posting.lineNumber}" data-status="${posting.status}" tabindex="0">
+                <td class="status">${statusIcon}</td>
+                <td class="line">${tx.lineNumber}</td>
+                <td class="date">${tx.date}</td>
+                <td class="check">${tx.checkCode}</td>
+                <td class="amount">${posting.amount}</td>
+                <td class="description">${this.escapeHtml(tx.description)}</td>
+              </tr>
+            `;
+            })
+            .join("");
+        })
+        .join("");
+    }
 
     return `<!DOCTYPE html>
 <html lang="en">
@@ -470,6 +500,12 @@ export class ReconcileViewProvider {
         }
         tr.pending {
             background-color: var(--vscode-diffEditor-insertedTextBackground);
+        }
+        tr.info-message-row {
+            font-style: italic;
+            color: var(--vscode-descriptionForeground);
+            background-color: var(--vscode-editor-inactiveSelectionBackground);
+            cursor: default;
         }
         .status {
             width: 20px;
@@ -558,7 +594,7 @@ export class ReconcileViewProvider {
 
     <script>
         const vscode = acquireVsCodeApi();
-        const rows = Array.from(document.querySelectorAll('tbody tr'));
+        const rows = Array.from(document.querySelectorAll('tbody tr:not(.info-message-row)'));
         let selectedIndex = -1;
 
         function selectRow(index, shouldFocus = true) {

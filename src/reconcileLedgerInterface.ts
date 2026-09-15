@@ -97,6 +97,24 @@ export class ReconcileLedgerInterface {
     }
   }
 
+  async getLastClearedTransaction(
+    account: string,
+  ): Promise<ReconciliationEntry | null> {
+    try {
+      const output = await this.runLedgerCommand([
+        "--cleared",
+        "emacs",
+        account,
+      ]);
+      const transactions = this.parseLedgerEmacsOutput(output);
+      return transactions.length > 0
+        ? transactions[transactions.length - 1]
+        : null;
+    } catch {
+      return null;
+    }
+  }
+
   async getClearedAndPendingBalance(account: string): Promise<string> {
     try {
       const output = await this.runLedgerCommand([
@@ -209,7 +227,9 @@ export class ReconcileLedgerInterface {
     if (ledgerStatus === "pending") {
       return "!";
     }
-    if (ledgerStatus === "cleared") {
+    // Ledger's emacs report emits the atom `t` (parsed as the string "t")
+    // for a cleared posting/transaction, not the word "cleared".
+    if (ledgerStatus === "cleared" || ledgerStatus === "t") {
       return "*";
     }
     return "";
