@@ -355,9 +355,8 @@ suite("Balance Report View Advanced Tests", () => {
     });
 
     test("Should handle LedgerCommandError specifically", async () => {
-      const { LedgerCommandError: ledgerError } = await import(
-        "../../src/ledgerCli"
-      );
+      const { LedgerCommandError: ledgerError } =
+        await import("../../src/ledgerCli");
 
       // Create a mock LedgerCommandError with stderr content
       const mockResult = {
