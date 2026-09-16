@@ -1,0 +1,6 @@
+description: When the ledger file fails to parse/balance, ledger CLI exits non-zero; all query methods should fall back to their safe defaults instead of throwing
+account: "Assets:Checking"
+expected_accounts: []
+expected:
+  last_cleared_transaction: null
+  cleared_and_pending_balance: "$0.00"

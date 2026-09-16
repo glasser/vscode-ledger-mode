@@ -42,4 +42,16 @@ suite("Date Parsing Data Tests", () => {
       });
     });
   }
+
+  test("Should use the current date when no reference date is provided", () => {
+    const today = new Date();
+    const result = parseDateString(String(today.getDate()));
+    assert.ok(
+      result,
+      "Should parse today's day-of-month with no reference date",
+    );
+    assert.strictEqual(result?.getDate(), today.getDate());
+    assert.strictEqual(result?.getMonth(), today.getMonth());
+    assert.strictEqual(result?.getFullYear(), today.getFullYear());
+  });
 });

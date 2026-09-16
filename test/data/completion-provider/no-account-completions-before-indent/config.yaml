@@ -1,0 +1,6 @@
+description: Should not provide account completions when the cursor sits before any of the line's leading whitespace
+cursorLine: 1
+cursorColumn: 0
+expectedCompletions: []
+completionType: none
+noAccountCompletions: true

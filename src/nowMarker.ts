@@ -53,15 +53,14 @@ export class NowMarkerProvider {
 
     const nowLineNumber = this.findNowPosition(editor.document);
 
-    if (nowLineNumber !== null) {
-      const range = new vscode.Range(nowLineNumber, 0, nowLineNumber, 0);
-      const decoration: vscode.DecorationOptions = { range };
-      editor.setDecorations(this.decorationType, [decoration]);
-    } else {
-      /* c8 ignore next 3 */
-      // Clear decorations if no position found
-      editor.setDecorations(this.decorationType, []);
-    }
+    // findNowPosition never actually returns null (see its own ignored
+    // fallback), so the empty-decorations case below is defensive only.
+    const decorations: vscode.DecorationOptions[] =
+      nowLineNumber !== null
+        ? [{ range: new vscode.Range(nowLineNumber, 0, nowLineNumber, 0) }]
+        : /* c8 ignore next */ [];
+
+    editor.setDecorations(this.decorationType, decorations);
   }
 
   private findNowPosition(document: vscode.TextDocument): number | null {

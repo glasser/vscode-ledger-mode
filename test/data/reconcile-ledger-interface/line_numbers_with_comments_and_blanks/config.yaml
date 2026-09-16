@@ -1,4 +1,5 @@
 description: "Test that line numbers correctly map to the original file with comments and blank lines"
+account: "Assets:Checking"
 expected:
   - filename: input.ledger
     line_number: 4

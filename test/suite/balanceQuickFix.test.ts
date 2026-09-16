@@ -159,6 +159,7 @@ suite("Balance Quick Fix Integration Tests", () => {
       { input: "$1,234.56", expected: 1234.56 },
       { input: "0.01", expected: 0.01 },
       { input: "-0.99", expected: -0.99 },
+      { input: "abc", expected: null },
     ];
 
     for (const testCase of testCases) {
@@ -169,5 +170,94 @@ suite("Balance Quick Fix Integration Tests", () => {
         `Failed to parse ${testCase.input}`,
       );
     }
+  });
+
+  test("Should not provide a fix when the diagnostic isn't inside any transaction", async () => {
+    const provider = new BalanceQuickFixProvider();
+
+    // No date header anywhere in the document
+    const document = await vscode.workspace.openTextDocument({
+      content: `    Expenses:Food    $50.00
+    Assets:Cash     -$49.50`,
+      language: "ledger",
+    });
+
+    const diagnostic = new vscode.Diagnostic(
+      new vscode.Range(0, 0, 0, 20),
+      "Transaction does not balance (off by $0.50)",
+      vscode.DiagnosticSeverity.Error,
+    );
+    diagnostic.source = "ledger";
+
+    const context: vscode.CodeActionContext = {
+      diagnostics: [diagnostic],
+      only: undefined,
+      triggerKind: vscode.CodeActionTriggerKind.Automatic,
+    };
+
+    const actions = provider.provideCodeActions(
+      document,
+      new vscode.Range(0, 0, 0, 20),
+      context,
+    );
+
+    assert.ok(
+      !actions || actions.length === 0,
+      "Should not provide a fix when no transaction header can be found",
+    );
+
+    await vscode.commands.executeCommand("workbench.action.closeActiveEditor");
+  });
+
+  test("Should find the transaction boundary at a blank line or the next transaction", async () => {
+    const provider = new BalanceQuickFixProvider();
+
+    // Two transactions back to back, separated by a blank line, followed by
+    // a third with no blank line before it - exercises both ways a
+    // transaction's extent can end.
+    const document = await vscode.workspace.openTextDocument({
+      content: `2024-01-15 Coffee Shop
+    Expenses:Food:Coffee    $3.50
+    Assets:Cash            -$3.00
+
+2024-01-16 Second Transaction
+    Expenses:Food    $10.00
+    Assets:Cash     -$10.00
+2024-01-17 Third Transaction
+    Expenses:Food    $5.00
+    Assets:Cash     -$5.00`,
+      language: "ledger",
+    });
+
+    for (const [line, label] of [
+      [0, "blank-line-terminated"],
+      [4, "next-transaction-terminated"],
+    ] as const) {
+      const diagnostic = new vscode.Diagnostic(
+        new vscode.Range(line, 0, line, 20),
+        "Transaction does not balance (off by $0.50)",
+        vscode.DiagnosticSeverity.Error,
+      );
+      diagnostic.source = "ledger";
+
+      const context: vscode.CodeActionContext = {
+        diagnostics: [diagnostic],
+        only: undefined,
+        triggerKind: vscode.CodeActionTriggerKind.Automatic,
+      };
+
+      const actions = provider.provideCodeActions(
+        document,
+        new vscode.Range(line, 0, line, 20),
+        context,
+      );
+
+      assert.ok(
+        actions && actions.length > 0,
+        `Should provide a fix for the ${label} transaction`,
+      );
+    }
+
+    await vscode.commands.executeCommand("workbench.action.closeActiveEditor");
   });
 });

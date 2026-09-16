@@ -67,4 +67,12 @@ suite("ReconcileFileEditor", () => {
       }
     });
   }
+
+  test("returns false instead of throwing when the ledger file can't be read", () => {
+    const editor = new ReconcileFileEditor(
+      path.join(os.tmpdir(), "ledger-test-nonexistent-file.ledger"),
+    );
+    const result = editor.updatePostingsStatus([1], "", "!");
+    assert.strictEqual(result, false);
+  });
 });

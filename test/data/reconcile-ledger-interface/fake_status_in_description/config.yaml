@@ -1,4 +1,5 @@
 description: Ensure status markers in descriptions are not treated as actual status
+account: "Assets:Checking"
 expected:
   - filename: input.ledger
     line_number: 1

@@ -1,4 +1,5 @@
 description: "Test filtering by account AND only returning uncleared transactions"
+account: "Assets:Checking"
 expected:
   # Should include: Opening Balance (uncleared), Pending Transaction (pending), Uncleared Transaction (uncleared)
   # Should exclude: Fully Reconciled Transaction (cleared with *), Transaction for Different Account (wrong account)

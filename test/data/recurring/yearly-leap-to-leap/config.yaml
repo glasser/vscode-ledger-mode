@@ -1,0 +1,2 @@
+description: "Feb 29 + 4y landing on another leap year (2008) stays on Feb 29, no fallback needed"
+targetDate: "2008-06-01"

@@ -1,0 +1,7 @@
+2024-01-31 Month End Bill
+    Expenses:Misc                         $15.00
+    Assets:Checking
+
+2024-02-29 Month End Bill  ; RECUR:1m
+    Expenses:Misc                         $15.00
+    Assets:Checking

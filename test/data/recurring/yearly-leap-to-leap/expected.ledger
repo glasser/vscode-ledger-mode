@@ -1,0 +1,7 @@
+2004-02-29 Leap Day Bonus
+    Expenses:Misc                         $2.00
+    Assets:Checking
+
+2008-02-29 Leap Day Bonus  ; RECUR:4y
+    Expenses:Misc                         $2.00
+    Assets:Checking

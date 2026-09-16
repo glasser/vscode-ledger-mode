@@ -1,0 +1,6 @@
+description: A transaction's postings end at a non-indented, non-date, non-blank line (e.g. a top-level comment) with no blank line separator
+test_params:
+  posting_line_numbers: [3]
+  expected_current_status: ""
+  new_status: "!"
+  expected_result: true

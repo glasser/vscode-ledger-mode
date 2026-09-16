@@ -1,0 +1,4 @@
+description: Test cleared+pending balance when there are no cleared or pending postings (ledger prints no balance line at all in this case)
+account: "Assets:Checking"
+expected:
+  cleared_and_pending_balance: "$0.00"

@@ -1,0 +1,6 @@
+2024-01-01 First Transaction  ; RECUR:1m
+    Expenses:Misc                         $10.00
+    Assets:Checking
+2024-01-05 Second Transaction
+    Expenses:Other                        $20.00
+    Assets:Checking

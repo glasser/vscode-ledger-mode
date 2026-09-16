@@ -113,6 +113,47 @@ suite("Balance Report View Advanced Tests", () => {
         2,
       );
     });
+
+    test("Should dispose both the file watcher and the price database watcher on reuse", async () => {
+      const fs = require("fs");
+      sandbox
+        .stub(fs, "readFileSync")
+        .returns("; price-db: prices\n2024/01/01 Account\n  Asset  $100");
+      sandbox.stub(fs, "existsSync").returns(true);
+
+      const createdWatchers: any[] = [];
+      (vscode.workspace.createFileSystemWatcher as any).restore();
+      sandbox
+        .stub(vscode.workspace, "createFileSystemWatcher")
+        .callsFake(() => {
+          const watcher = {
+            onDidChange: sandbox.stub(),
+            onDidCreate: sandbox.stub(),
+            onDidDelete: sandbox.stub(),
+            dispose: sandbox.stub(),
+          };
+          createdWatchers.push(watcher);
+          return watcher as any;
+        });
+
+      await provider.show("/test/file1.ledger");
+      assert.strictEqual(
+        createdWatchers.length,
+        2,
+        "Should create a file watcher and a price-db watcher",
+      );
+
+      await provider.show("/test/file2.ledger");
+
+      assert.ok(
+        createdWatchers[0].dispose.calledOnce,
+        "File watcher should be disposed",
+      );
+      assert.ok(
+        createdWatchers[1].dispose.calledOnce,
+        "Price database watcher should be disposed",
+      );
+    });
   });
 
   suite("File Watcher Event Handling", () => {
@@ -173,6 +214,41 @@ suite("Balance Report View Advanced Tests", () => {
 
       // Should trigger report update
       assert.strictEqual(callCount, 2);
+    });
+
+    test("Should watch an absolute price-db path directly, without resolving it", async () => {
+      const fs = require("fs");
+      sandbox
+        .stub(fs, "readFileSync")
+        .returns(
+          "; price-db: /absolute/path/to/prices\n2024/01/01 Account\n  Asset  $100",
+        );
+      sandbox.stub(fs, "existsSync").returns(true);
+
+      const watcherPaths: string[] = [];
+      (vscode.workspace.createFileSystemWatcher as any).restore();
+      sandbox
+        .stub(vscode.workspace, "createFileSystemWatcher")
+        .callsFake((globPattern: vscode.GlobPattern) => {
+          const path =
+            typeof globPattern === "string"
+              ? globPattern
+              : (globPattern as any).fsPath || String(globPattern);
+          watcherPaths.push(path);
+          return {
+            onDidChange: sandbox.stub(),
+            onDidCreate: sandbox.stub(),
+            onDidDelete: sandbox.stub(),
+            dispose: sandbox.stub(),
+          } as any;
+        });
+
+      await provider.show("/test/file.ledger");
+
+      assert.ok(
+        watcherPaths.includes("/absolute/path/to/prices"),
+        "Should watch the absolute price-db path as-is",
+      );
     });
 
     test("Should handle file deletion event", async () => {
@@ -279,6 +355,45 @@ suite("Balance Report View Advanced Tests", () => {
       assert.ok((vscode.workspace.openTextDocument as any).called);
       // Note: showTextDocument may not be called if openTextDocument fails, so just check it was stubbed
       assert.ok(vscode.window.showTextDocument);
+    });
+
+    test("Should reuse an existing editor's view column when the file is already open", async () => {
+      let messageCallback: Function;
+      mockPanel.webview.onDidReceiveMessage.callsFake((callback: Function) => {
+        messageCallback = callback;
+      });
+
+      const targetUri = vscode.Uri.file("/test/already-open.ledger");
+      const mockDocument = { uri: targetUri } as vscode.TextDocument;
+      const existingEditor = {
+        document: { uri: targetUri },
+        viewColumn: vscode.ViewColumn.Two,
+      } as any;
+
+      sandbox.stub(vscode.window, "visibleTextEditors").value([existingEditor]);
+      sandbox.stub(vscode.workspace, "openTextDocument").resolves(mockDocument);
+      const showTextDocumentStub = sandbox
+        .stub(vscode.window, "showTextDocument")
+        .resolves({ selection: {}, revealRange: sandbox.stub() } as any);
+
+      await provider.show("/test/file.ledger");
+
+      messageCallback!({
+        command: "openFile",
+        filePath: "/test/already-open.ledger",
+        lineNumber: "3",
+      });
+
+      // Let the async openFileAtLine handler run past its awaits
+      await new Promise((resolve) => setTimeout(resolve, 10));
+
+      assert.ok(
+        (showTextDocumentStub as any).calledWith(
+          mockDocument,
+          vscode.ViewColumn.Two,
+        ),
+        "Should show the document in the existing editor's view column",
+      );
     });
 
     test("Should handle unknown message commands gracefully", async () => {

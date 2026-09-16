@@ -1,0 +1,6 @@
+description: Should not provide account completions once the cursor is past a double space (into the amount area, before any amount is typed)
+cursorLine: 1
+cursorColumn: 19
+expectedCompletions: []
+completionType: none
+noAccountCompletions: true

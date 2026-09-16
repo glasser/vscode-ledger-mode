@@ -1,4 +1,5 @@
 description: Basic transaction types with different statuses
+account: "Assets:Checking"
 expected:
   - filename: input.ledger
     line_number: 1

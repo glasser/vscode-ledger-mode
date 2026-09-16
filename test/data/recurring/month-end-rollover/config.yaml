@@ -1,0 +1,2 @@
+description: "Jan 31 + 1 month rolls over to the last day of February, not March"
+targetDate: "2024-03-01"

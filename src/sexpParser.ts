@@ -59,11 +59,14 @@ export class SExpParser {
   }
 
   private parseQuotedString(s: string): [string, number] {
+    /* c8 ignore start - defense-in-depth: every current caller already
+       confirms s starts with a quote before calling this method */
     if (!s.startsWith('"')) {
       throw new SExpParseError(
         `Expected quoted string to start with quote, got: ${s.slice(0, 10)}`,
       );
     }
+    /* c8 ignore stop */
 
     const result: string[] = [];
     let i = 1;
@@ -116,11 +119,14 @@ export class SExpParser {
   }
 
   private parseList(s: string): [SExpValue[], number] {
+    /* c8 ignore start - defense-in-depth: every current caller already
+       confirms s starts with "(" before calling this method */
     if (!s.startsWith("(")) {
       throw new SExpParseError(
         "Expected list to start with opening parenthesis",
       );
     }
+    /* c8 ignore stop */
 
     const elements: SExpValue[] = [];
     let i = 1; // skip opening paren

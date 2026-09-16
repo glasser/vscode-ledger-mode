@@ -1,0 +1,2 @@
+description: "Transactions directly adjacent with no blank line between them still parse as separate transactions"
+targetDate: "2024-02-10"

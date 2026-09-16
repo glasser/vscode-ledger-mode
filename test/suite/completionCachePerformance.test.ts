@@ -218,4 +218,65 @@ suite("Completion Cache Performance Tests", () => {
       `Cache should be at least 5x faster (parse: ${parseTime.toFixed(3)}ms, cache: ${avgCacheTime.toFixed(3)}ms)`,
     );
   });
+
+  test("Should reuse cached transactions on a second getTransactions call", async () => {
+    const content = `2024-01-01 Store A
+    Expenses:Food    $50.00
+    Assets:Cash     -$50.00`;
+
+    document = await vscode.workspace.openTextDocument({
+      content,
+      language: "ledger",
+    });
+
+    const first = cache.getTransactions(document);
+    const second = cache.getTransactions(document);
+
+    assert.strictEqual(
+      first,
+      second,
+      "Second call should return the same cached array instance",
+    );
+  });
+
+  test("Should support a custom TTL and max size, and expose cache management methods", async () => {
+    const customCache = new CompletionCache(5000, 3);
+
+    const doc1 = await vscode.workspace.openTextDocument({
+      content:
+        "2024-01-01 Store One\n    Expenses:Food    $1.00\n    Assets:Cash    -$1.00",
+      language: "ledger",
+    });
+    const doc2 = await vscode.workspace.openTextDocument({
+      content:
+        "2024-01-01 Store Two\n    Expenses:Food    $2.00\n    Assets:Cash    -$2.00",
+      language: "ledger",
+    });
+
+    customCache.getPayees(doc1);
+    customCache.getPayees(doc2);
+
+    const statsBeforeClear = customCache.getCacheStats();
+    assert.strictEqual(
+      statsBeforeClear.size,
+      2,
+      "Should report both documents cached",
+    );
+
+    customCache.clearDocument(doc1);
+    assert.strictEqual(
+      customCache.getCacheStats().size,
+      1,
+      "Clearing one document should leave the other cached",
+    );
+
+    customCache.clearAll();
+    assert.strictEqual(
+      customCache.getCacheStats().size,
+      0,
+      "Clearing all should empty the cache",
+    );
+
+    await vscode.commands.executeCommand("workbench.action.closeAllEditors");
+  });
 });

@@ -1,0 +1,7 @@
+2096-02-29 Century Check
+    Expenses:Misc                         $1.00
+    Assets:Checking
+
+2100-02-28 Century Check  ; RECUR:4y
+    Expenses:Misc                         $1.00
+    Assets:Checking

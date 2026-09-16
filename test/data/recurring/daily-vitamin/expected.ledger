@@ -1,0 +1,11 @@
+2024-01-01 Daily Vitamin
+    Expenses:Health                       $5.00
+    Assets:Checking
+
+2024-01-02 Daily Vitamin
+    Expenses:Health                       $5.00
+    Assets:Checking
+
+2024-01-03 Daily Vitamin  ; RECUR:1d
+    Expenses:Health                       $5.00
+    Assets:Checking

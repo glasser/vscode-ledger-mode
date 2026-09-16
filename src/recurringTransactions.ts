@@ -202,9 +202,12 @@ export class RecurringTransactionProcessor {
 
   private parsePeriod(period: string): ParsedPeriod {
     const match = period.match(/^(\d+)([ymwd])$/);
+    /* c8 ignore start - period always comes from RECUR_PATTERN, whose own
+       capture group already guarantees this exact digit+unit shape */
     if (!match) {
       throw new Error(`Invalid period format: ${period}`);
     }
+    /* c8 ignore stop */
 
     return {
       value: parseInt(match[1], 10),
@@ -247,8 +250,11 @@ export class RecurringTransactionProcessor {
 
         return new Date(year + period.value, month, day);
       }
+      /* c8 ignore start - period.unit always comes from parsePeriod's
+         regex capture, which only ever produces "y", "m", "w", or "d" */
       default:
         throw new Error(`Unknown period unit: ${period.unit}`);
+      /* c8 ignore stop */
     }
   }
 

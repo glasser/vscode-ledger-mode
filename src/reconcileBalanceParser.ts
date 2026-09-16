@@ -75,17 +75,3 @@ export function formatBalance(amount: number): string {
     return `$${formatted}`;
   }
 }
-
-export class TargetBalanceParser {
-  /**
-   * Parse a target balance amount from user input.
-   *
-   * @param inputText - The raw user input
-   * @returns Tuple of [amount, formatted_display]
-   */
-  parse(inputText: string): [number, string] {
-    const amount = parseBalance(inputText);
-    const formatted = formatBalance(amount);
-    return [amount, formatted];
-  }
-}

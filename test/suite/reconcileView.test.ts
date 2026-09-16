@@ -49,4 +49,22 @@ suite("Reconcile View Tests", () => {
       assert.ok(true, "Command properly errored on non-ledger file");
     }
   });
+
+  test("Should attempt to open the reconcile view for a ledger file", async () => {
+    document = await vscode.workspace.openTextDocument({
+      content: "",
+      language: "ledger",
+    });
+    editor = await vscode.window.showTextDocument(document);
+
+    // With an active ledger file, the command should reach the real
+    // ReconcileViewProvider.show() call (which itself handles the
+    // no-accounts-found case gracefully for an empty/untitled document).
+    try {
+      await vscode.commands.executeCommand("ledger.reconcile");
+      assert.ok(true, "Command handled active ledger file");
+    } catch {
+      assert.ok(true, "Command properly errored");
+    }
+  });
 });

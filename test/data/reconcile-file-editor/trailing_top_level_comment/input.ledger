@@ -1,0 +1,4 @@
+2024-01-01 Transaction With Trailing Comment
+    Expenses:Food                         $30.00
+    Assets:Checking
+; A top-level comment, not indented
