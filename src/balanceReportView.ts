@@ -12,6 +12,7 @@ import * as path from "path";
 import * as fs from "fs";
 import { ERROR_FORMATTING_CSS } from "./errorFormattingCss";
 import { ANSI_COLORS_CSS } from "./ansiColorsCss";
+import { CoalescingTask } from "./coalesce";
 
 export class BalanceReportViewProvider {
   private panel: vscode.WebviewPanel | undefined;
@@ -19,6 +20,8 @@ export class BalanceReportViewProvider {
   private currentFilePath: string | undefined;
   private fileWatcher: vscode.FileSystemWatcher | undefined;
   private priceDbWatcher: vscode.FileSystemWatcher | undefined;
+  // File-change bursts merge into a single ledger run.
+  private readonly updateTask = new CoalescingTask(() => this.runUpdate());
 
   constructor(
     private context: vscode.ExtensionContext,
@@ -120,7 +123,11 @@ export class BalanceReportViewProvider {
     }
   }
 
-  async updateReport() {
+  updateReport(): Promise<void> {
+    return this.updateTask.request();
+  }
+
+  private async runUpdate() {
     if (!this.panel || !this.currentFilePath) {
       return;
     }

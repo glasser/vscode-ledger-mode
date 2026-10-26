@@ -2,6 +2,7 @@
 // Gets accounts, uncleared transactions, and balance information
 
 import { spawn } from "child_process";
+import { ledgerProcessGate } from "./coalesce";
 import * as vscode from "vscode";
 import { SExpParser, SExpValue } from "./sexpParser";
 
@@ -32,6 +33,10 @@ export class ReconcileLedgerInterface {
   }
 
   private runLedgerCommand(args: string[]): Promise<string> {
+    return ledgerProcessGate.run(() => this.spawnLedger(args));
+  }
+
+  private spawnLedger(args: string[]): Promise<string> {
     return new Promise((resolve, reject) => {
       const fullArgs = [
         "-f",

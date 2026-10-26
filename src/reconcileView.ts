@@ -8,6 +8,7 @@ import {
 } from "./reconcileLedgerInterface";
 import { ReconcileFileEditor } from "./reconcileFileEditor";
 import { parseBalance, formatBalance } from "./reconcileBalanceParser";
+import { CoalescingTask } from "./coalesce";
 
 interface ReconcileState {
   account: string;
@@ -27,6 +28,9 @@ export class ReconcileViewProvider {
   private fileWatcher: vscode.FileSystemWatcher | undefined;
   // Cache accounts per file path
   private accountCacheByFile: Map<string, string[]> = new Map();
+  // File-change bursts merge into a single ledger run per task.
+  private readonly refreshTask = new CoalescingTask(() => this.runRefresh());
+  private readonly accountCacheTasks = new Map<string, CoalescingTask>();
 
   constructor(private context: vscode.ExtensionContext) {}
 
@@ -48,10 +52,16 @@ export class ReconcileViewProvider {
 
   private refreshAccountCache(filePath: string): void {
     // Fire-and-forget background refresh of account cache
-    const ledgerInterface = new ReconcileLedgerInterface(filePath);
-    ledgerInterface.getAccounts().then((accounts) => {
-      this.accountCacheByFile.set(filePath, accounts);
-    });
+    let task = this.accountCacheTasks.get(filePath);
+    if (!task) {
+      task = new CoalescingTask(async () => {
+        const ledgerInterface = new ReconcileLedgerInterface(filePath);
+        const accounts = await ledgerInterface.getAccounts();
+        this.accountCacheByFile.set(filePath, accounts);
+      });
+      this.accountCacheTasks.set(filePath, task);
+    }
+    task.request();
   }
 
   async show(filePath: string, account?: string) {
@@ -155,7 +165,11 @@ export class ReconcileViewProvider {
     }
   }
 
-  private async refresh() {
+  private refresh(): Promise<void> {
+    return this.refreshTask.request();
+  }
+
+  private async runRefresh() {
     if (!this.panel || !this.state) {
       return;
     }

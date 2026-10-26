@@ -5,6 +5,7 @@ import { spawn, SpawnOptionsWithoutStdio } from "child_process";
 import * as vscode from "vscode";
 import * as path from "path";
 import * as fs from "fs";
+import { ledgerProcessGate } from "./coalesce";
 
 export interface LedgerError {
   message: string;
@@ -53,35 +54,38 @@ export class LedgerCli {
     filePath: string,
     options?: SpawnOptionsWithoutStdio,
   ): Promise<LedgerCommandResult> {
-    return new Promise((resolve, reject) => {
-      const fullArgs = ["-f", filePath, "--no-color", ...args];
-      const ledger = spawn(this.ledgerPath, fullArgs, options);
+    return ledgerProcessGate.run(
+      () =>
+        new Promise((resolve, reject) => {
+          const fullArgs = ["-f", filePath, "--no-color", ...args];
+          const ledger = spawn(this.ledgerPath, fullArgs, options);
 
-      let stdout = "";
-      let stderr = "";
+          let stdout = "";
+          let stderr = "";
 
-      ledger.stdout.on("data", (data) => {
-        stdout += data.toString();
-      });
+          ledger.stdout.on("data", (data) => {
+            stdout += data.toString();
+          });
 
-      ledger.stderr.on("data", (data) => {
-        stderr += data.toString();
-      });
+          ledger.stderr.on("data", (data) => {
+            stderr += data.toString();
+          });
 
-      ledger.on("close", (code) => {
-        resolve({
-          success: code === 0,
-          stdout,
-          stderr,
-          exitCode: code || 0,
-        });
-      });
+          ledger.on("close", (code) => {
+            resolve({
+              success: code === 0,
+              stdout,
+              stderr,
+              exitCode: code || 0,
+            });
+          });
 
-      /* c8 ignore next 3 */
-      ledger.on("error", (error) => {
-        reject(error);
-      });
-    });
+          /* c8 ignore next 3 */
+          ledger.on("error", (error) => {
+            reject(error);
+          });
+        }),
+    );
   }
 
   private createLedgerError(

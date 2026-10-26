@@ -3,6 +3,7 @@
 
 import * as vscode from "vscode";
 import { LedgerCli } from "./ledgerCli";
+import { CoalescingTask } from "./coalesce";
 
 export function registerDiagnosticProvider(context: vscode.ExtensionContext) {
   const ledgerCli = new LedgerCli();
@@ -70,17 +71,33 @@ export function registerDiagnosticProvider(context: vscode.ExtensionContext) {
 }
 
 class LedgerDiagnosticProvider {
+  // One ledger run in flight per document; bursts of changes merge into one rerun.
+  private readonly tasks = new Map<string, CoalescingTask>();
+  private readonly latestDocument = new Map<string, vscode.TextDocument>();
+
   constructor(
     private ledgerCli: LedgerCli,
     private collection: vscode.DiagnosticCollection,
   ) {}
 
-  async updateDiagnostics(document: vscode.TextDocument): Promise<void> {
+  updateDiagnostics(document: vscode.TextDocument): Promise<void> {
     /* c8 ignore next 3 */
     if (document.languageId !== "ledger") {
-      return;
+      return Promise.resolve();
     }
+    const key = document.uri.toString();
+    this.latestDocument.set(key, document);
+    let task = this.tasks.get(key);
+    if (!task) {
+      task = new CoalescingTask(() =>
+        this.validate(this.latestDocument.get(key)!),
+      );
+      this.tasks.set(key, task);
+    }
+    return task.request();
+  }
 
+  private async validate(document: vscode.TextDocument): Promise<void> {
     try {
       const errors = await this.ledgerCli.validateFile(document.fileName);
       const diagnostics: vscode.Diagnostic[] = errors.map((error) => {
