@@ -80,8 +80,6 @@ Tests are organized by feature area with descriptive names. Format/organize test
 
 ### Development Workflow and Patterns
 
-**Task Management**: Development tasks are tracked in `IDEAS.md` with a checkbox format. Work top-down through unchecked items using TDD. "CAMO" means "Commit and move on" - commit changes and move to the next unchecked item.
-
 **Committing**: Don't commit without asking first. David reviews diffs in VSCode before approving commits.
 
 **Test-Driven Development**: Always write tests first, ensure 100% coverage is maintained. Use `npm run test:coverage` and check the bottom output for coverage verification.
