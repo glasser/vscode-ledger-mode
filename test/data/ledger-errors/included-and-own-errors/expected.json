@@ -1,0 +1,19 @@
+[
+  {
+    "message": "archive.ledger line 3: Transaction does not balance",
+    "line": 2,
+    "severity": "error",
+    "related": { "file": "/books/archive.ledger", "line": 2 }
+  },
+  {
+    "message": "archive.ledger line 7: Transaction does not balance",
+    "line": 2,
+    "severity": "error",
+    "related": { "file": "/books/archive.ledger", "line": 6 }
+  },
+  {
+    "message": "No quantity specified for amount",
+    "line": 10,
+    "severity": "error"
+  }
+]

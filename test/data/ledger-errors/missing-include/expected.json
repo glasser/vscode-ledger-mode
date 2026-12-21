@@ -1,0 +1,7 @@
+[
+  {
+    "message": "File to include was not found: \"/books/nope.ledger\"",
+    "line": 0,
+    "severity": "error"
+  }
+]

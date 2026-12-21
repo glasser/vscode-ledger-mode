@@ -1,0 +1,7 @@
+[
+  {
+    "message": "Transaction does not balance (off by $3)",
+    "line": 2,
+    "severity": "error"
+  }
+]

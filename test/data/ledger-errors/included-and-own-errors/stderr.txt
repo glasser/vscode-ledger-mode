@@ -1,0 +1,11 @@
+In file included from "", line 3:
+While parsing file "/books/archive.ledger", line 3:
+Error: Transaction does not balance
+In file included from "", line 3:
+While parsing file "/books/archive.ledger", line 7:
+Error: Transaction does not balance
+While parsing file "", line 11:
+While parsing posting:
+  Assets:Checking  $$$
+                   ^^^
+Error: No quantity specified for amount

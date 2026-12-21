@@ -1,0 +1,4 @@
+In file included from "", line 3:
+In file included from "/books/years/index.ledger", line 2:
+While parsing file "/books/years/2020.ledger", line 9:
+Error: Invalid date: 2020-02-30

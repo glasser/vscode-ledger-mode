@@ -1,7 +1,7 @@
 // Interface to the ledger binary for executing commands
 // Provides methods to validate files and generate balance reports
 
-import { spawn, SpawnOptionsWithoutStdio } from "child_process";
+import { spawn } from "child_process";
 import * as vscode from "vscode";
 import * as path from "path";
 import * as fs from "fs";
@@ -12,13 +12,18 @@ export interface LedgerError {
   line?: number;
   column?: number;
   severity: "error" | "warning";
+  /** Set when the problem is in an included file: where it really is. */
+  related?: { file: string; line: number };
 }
 
 export interface LedgerCommandResult {
   success: boolean;
   stdout: string;
   stderr: string;
+  /** The exit code, or -1 if the process was killed by a signal. */
   exitCode: number;
+  /** The signal that killed the process, if one did. */
+  signal?: string;
 }
 
 export class LedgerCommandError extends Error {
@@ -31,6 +36,14 @@ export class LedgerCommandError extends Error {
   }
 }
 
+/** Ledger's own words when it has any; otherwise whatever went wrong. */
+export function failureText(error: unknown): string {
+  if (error instanceof LedgerCommandError && error.result.stderr) {
+    return error.result.stderr;
+  }
+  return error instanceof Error ? error.message : String(error);
+}
+
 export interface BalanceReportResult {
   report: string;
   command: string;
@@ -40,105 +53,149 @@ export interface BalanceReporter {
   getBalanceReport(filePath: string): Promise<BalanceReportResult>;
 }
 
-export class LedgerCli {
-  private ledgerPath: string;
+/** The configured path of the ledger binary. */
+export function ledgerExecutable(): string {
+  return vscode.workspace
+    .getConfiguration("ledger")
+    .get("executablePath", "ledger");
+}
 
-  constructor() {
-    this.ledgerPath = vscode.workspace
-      .getConfiguration("ledger")
-      .get("executablePath", "ledger");
+/**
+ * Runs the ledger binary. Every run in the extension goes through here, so
+ * the shared gate can limit how many are alive at once.
+ */
+export function runLedger(
+  args: string[],
+  options: { cwd?: string; stdin?: string; executable?: string } = {},
+): Promise<LedgerCommandResult> {
+  return ledgerProcessGate.run(
+    () =>
+      new Promise((resolve, reject) => {
+        const ledger = spawn(options.executable ?? ledgerExecutable(), args, {
+          cwd: options.cwd,
+        });
+
+        let stdout = "";
+        let stderr = "";
+
+        ledger.stdout.on("data", (data) => {
+          stdout += data.toString();
+        });
+
+        ledger.stderr.on("data", (data) => {
+          stderr += data.toString();
+        });
+
+        ledger.on("close", (code, signal) => {
+          resolve({
+            success: code === 0,
+            stdout,
+            stderr,
+            exitCode: code ?? -1,
+            ...(signal ? { signal } : {}),
+          });
+        });
+
+        ledger.on("error", (error) => {
+          reject(error);
+        });
+
+        // Ledger may exit without reading all of its input; that is not an
+        // error worth reporting on its own.
+        ledger.stdin.on("error", () => undefined);
+        ledger.stdin.end(options.stdin ?? "");
+      }),
+  );
+}
+
+/** Runs ledger and throws a LedgerCommandError unless it succeeds. */
+export async function runLedgerOrThrow(
+  args: string[],
+  options: { cwd?: string; stdin?: string; executable?: string } = {},
+): Promise<string> {
+  const result = await runLedger(args, options);
+  if (!result.success) {
+    throw new LedgerCommandError(describeFailure(result), result);
   }
+  return result.stdout;
+}
 
-  private async runLedgerCommand(
-    args: string[],
-    filePath: string,
-    options?: SpawnOptionsWithoutStdio,
-  ): Promise<LedgerCommandResult> {
-    return ledgerProcessGate.run(
-      () =>
-        new Promise((resolve, reject) => {
-          const fullArgs = ["-f", filePath, "--no-color", ...args];
-          const ledger = spawn(this.ledgerPath, fullArgs, options);
+function describeFailure(result: LedgerCommandResult): string {
+  const how = result.signal
+    ? `was killed by ${result.signal}`
+    : `failed (code ${result.exitCode})`;
+  return `Ledger ${how}${result.stderr ? `: ${result.stderr}` : ""}`;
+}
 
-          let stdout = "";
-          let stderr = "";
-
-          ledger.stdout.on("data", (data) => {
-            stdout += data.toString();
-          });
-
-          ledger.stderr.on("data", (data) => {
-            stderr += data.toString();
-          });
-
-          ledger.on("close", (code) => {
-            resolve({
-              success: code === 0,
-              stdout,
-              stderr,
-              exitCode: code || 0,
-            });
-          });
-
-          /* c8 ignore next 3 */
-          ledger.on("error", (error) => {
-            reject(error);
-          });
-        }),
-    );
-  }
-
-  private createLedgerError(
-    message: string,
-    result: LedgerCommandResult,
-  ): LedgerCommandError {
-    return new LedgerCommandError(message, result);
-  }
-
-  private async runLedgerCommandOrThrow(
-    args: string[],
-    filePath: string,
-    options?: SpawnOptionsWithoutStdio,
-  ): Promise<string> {
-    const result = await this.runLedgerCommand(args, filePath, options);
-    if (!result.success) {
-      throw this.createLedgerError(
-        `Ledger command failed (code ${result.exitCode}): ${result.stderr}`,
-        result,
-      );
+/**
+ * The price database a ledger file asks for with a `; price-db: path`
+ * comment in its first 20 lines, or `prices` next to the file by default.
+ * Relative paths are relative to the ledger file.
+ */
+export function priceDbPathFor(filePath: string): string {
+  let priceDb = "prices";
+  try {
+    const lines = fs.readFileSync(filePath, "utf8").split("\n");
+    for (const line of lines.slice(0, 20)) {
+      const match = line.match(/^\s*;\s*price-db:\s*(.+)$/);
+      if (match) {
+        priceDb = match[1].trim();
+        break;
+      }
     }
-    return result.stdout;
+  } catch {
+    // An unreadable file gets the default.
+  }
+  return path.resolve(path.dirname(filePath), priceDb);
+}
+
+export class LedgerCli {
+  /** @param executable - overrides the configured ledger binary (for tests) */
+  constructor(private executable?: string) {}
+
+  /** Checks a ledger file as it is on disk. */
+  async validateFile(filePath: string): Promise<LedgerError[]> {
+    return this.validateText(fs.readFileSync(filePath, "utf8"), filePath);
   }
 
-  async validateFile(filePath: string): Promise<LedgerError[]> {
-    const result = await this.runLedgerCommand(["balance"], filePath);
+  /**
+   * Checks ledger text that may not be saved yet. `filePath` is where the
+   * text lives (or will), so that relative `include`s resolve.
+   */
+  async validateText(text: string, filePath: string): Promise<LedgerError[]> {
+    const directory = path.dirname(filePath);
+    const cwd =
+      path.isAbsolute(filePath) && fs.existsSync(directory)
+        ? directory
+        : undefined;
+
+    const result = await runLedger(["-f", "-", "--no-color", "balance"], {
+      cwd,
+      stdin: text,
+      executable: this.executable,
+    });
     if (result.success) {
       return [];
     }
 
-    // Parse errors directly from stderr - no need for text extraction
-    return this.parseErrors(result.stderr);
+    const errors = this.parseErrors(result.stderr);
+    if (errors.length === 0) {
+      // Ledger failed without saying anything we recognise (killed, or an
+      // unexpected message). Never report that as a clean file.
+      return [{ message: describeFailure(result), severity: "error" }];
+    }
+    return errors;
   }
 
   async getBalanceReport(filePath: string): Promise<BalanceReportResult> {
-    // Use David's custom balance report format from emacs config
-    const priceDb = await this.extractPriceDbPath(filePath);
-    const args = [];
+    const args: string[] = [];
 
-    // Only add price-db argument if the file exists
-    // For relative paths, resolve them relative to the ledger file directory
-    /* c8 ignore next 6 */
-    const priceDbPath = path.isAbsolute(priceDb)
-      ? priceDb
-      : path.resolve(path.dirname(filePath), priceDb);
-
-    if (await this.fileExists(priceDbPath)) {
-      args.push("--price-db", priceDbPath); // Use the resolved absolute path, not the relative one
-      /* c8 ignore next */
+    const priceDbPath = priceDbPathFor(filePath);
+    if (fs.existsSync(priceDbPath)) {
+      args.push("--price-db", priceDbPath);
     }
 
     args.push(
-      "--force-color",
       "-X",
       "$",
       "-s",
@@ -151,157 +208,116 @@ export class LedgerCli {
       "^Expense",
     );
 
-    // Build the command string for display (without --no-color which is added internally)
-    const displayArgs = [
-      "-f",
-      filePath,
-      ...args.filter((a) => a !== "--force-color"),
-    ];
-    const command = `${this.ledgerPath} ${displayArgs.map((a) => (a.includes(" ") || a.startsWith("^") ? `'${a}'` : a)).join(" ")}`;
+    // The command as the user could run it themselves
+    const displayArgs = ["-f", filePath, ...args];
+    const command = `${ledgerExecutable()} ${displayArgs.map((a) => (a.includes(" ") || a.startsWith("^") ? `'${a}'` : a)).join(" ")}`;
 
-    try {
-      const report = await this.runLedgerCommandOrThrow(args, filePath);
-      return { report, command };
-    } catch (error) {
-      throw new Error(`Failed to generate balance report: ${error}`);
-    }
+    const report = await runLedgerOrThrow(
+      ["-f", filePath, "--force-color", ...args],
+      { executable: this.executable },
+    );
+    return { report, command };
   }
 
-  /* c8 ignore next 8 */
-  private async fileExists(filePath: string): Promise<boolean> {
-    try {
-      await fs.promises.access(filePath);
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  private async extractPriceDbPath(filePath: string): Promise<string> {
-    try {
-      const content = fs.readFileSync(filePath, "utf8");
-      const lines = content.split("\n");
-
-      // Look for comment directive: ; price-db: path/to/prices
-      /* c8 ignore next 12 */
-      for (const line of lines.slice(0, 20)) {
-        // Check first 20 lines
-        const match = line.match(/^\s*;\s*price-db:\s*(.+)$/);
-        if (match) {
-          return match[1].trim();
-        }
-      }
-
-      // Default to 'prices' if no directive found
-      return "prices";
-    } catch {
-      // If file can't be read, use default
-      return "prices";
-    }
-  }
-
+  /**
+   * Turns ledger's error output into a list of problems.
+   *
+   * Ledger describes each problem as a block:
+   *
+   *   In file included from "main.ledger", line 7:      (zero or more)
+   *   While parsing file "inc.ledger", line 3:
+   *   ...context...
+   *   Error: Transaction does not balance
+   *
+   * When the problem is in an included file, it is reported on the include
+   * line of the file being checked, with the real location attached.
+   */
   parseErrors(errorOutput: string): LedgerError[] {
     const errors: LedgerError[] = [];
     const lines = errorOutput.split("\n");
-    const processedLines = new Set<number>();
+
+    let includedFrom: number[] = [];
+    let location: { file: string; line: number } | null = null;
+    let remainder = "";
+
+    const finish = (message: string) => {
+      const here = location!;
+      if (includedFrom.length > 0) {
+        errors.push({
+          message: `${path.basename(here.file)} line ${here.line}: ${message}`,
+          line: includedFrom[0] - 1, // VSCode uses 0-based line numbers
+          severity: "error",
+          related: { file: here.file, line: here.line - 1 },
+        });
+      } else {
+        errors.push({ message, line: here.line - 1, severity: "error" });
+      }
+      includedFrom = [];
+      location = null;
+      remainder = "";
+    };
 
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
-      if (line.trim().length === 0 || processedLines.has(i)) {
-        continue;
-      }
 
-      // Try to parse ledger balance error format: 'While parsing file "filename", line X:'
-      const ledgerMatch = line.match(
-        /^While parsing file "([^"]+)", line (\d+):/,
+      const includeMatch = line.match(
+        /^In file included from "[^"]*", line (\d+):/,
       );
-      if (ledgerMatch) {
-        // Look ahead for the actual error message and balance details
-        let errorMessage = "Transaction error";
-        let unbalancedRemainder = "";
-
-        for (let j = i + 1; j < lines.length; j++) {
-          const nextLine = lines[j];
-
-          if (
-            nextLine.startsWith("Unbalanced remainder is:") &&
-            j + 1 < lines.length
-          ) {
-            unbalancedRemainder = lines[j + 1].trim();
-            processedLines.add(j); // Mark this line as processed
-            processedLines.add(j + 1); // Mark the amount line as processed
-          } else if (
-            nextLine.startsWith("Amount to balance against:") &&
-            j + 1 < lines.length
-          ) {
-            // Skip amount to balance line - not currently used in error messages
-            processedLines.add(j); // Mark this line as processed
-            processedLines.add(j + 1); // Mark the amount line as processed
-          } else if (nextLine.startsWith("Error:")) {
-            errorMessage = nextLine.substring(6).trim();
-
-            // If this is a balance error and we have the amounts, enhance the message
-            if (
-              errorMessage === "Transaction does not balance" &&
-              unbalancedRemainder
-            ) {
-              errorMessage = `Transaction does not balance (off by ${unbalancedRemainder})`;
-            }
-            processedLines.add(j); // Mark the Error: line as processed
-            break;
-          } else if (
-            nextLine.startsWith("While balancing transaction") ||
-            nextLine.startsWith(">")
-          ) {
-            processedLines.add(j); // Mark transaction details as processed
-          }
+      const parsingMatch = line.match(
+        /^While parsing file "([^"]*)", line (\d+):/,
+      );
+      if (includeMatch || parsingMatch) {
+        // A block that never reached its "Error:" line is still a problem.
+        if (location) {
+          finish("Transaction error");
         }
-
-        errors.push({
-          message: errorMessage,
-          line: parseInt(ledgerMatch[2]) - 1, // VSCode uses 0-based line numbers
-          severity: "error",
-        });
+        if (includeMatch) {
+          includedFrom.push(parseInt(includeMatch[1], 10));
+        } else {
+          location = {
+            file: parsingMatch![1],
+            line: parseInt(parsingMatch![2], 10),
+          };
+        }
         continue;
       }
 
-      // Try to parse error format: "filename:line:column: Error: message"
-      const match = line.match(
-        /^([^:]+):(\d+):(\d+):\s*(Error|Warning):\s*(.+)$/,
-      );
+      if (location) {
+        if (line.startsWith("Unbalanced remainder is:")) {
+          remainder = (lines[i + 1] ?? "").trim();
+        } else if (line.startsWith("Error:")) {
+          const message = line.substring(6).trim();
+          finish(
+            message === "Transaction does not balance" && remainder
+              ? `${message} (off by ${remainder})`
+              : message,
+          );
+        }
+        continue;
+      }
+
+      // Outside a block: "filename:line:column: Error: message",
+      // "filename:line: Error: message", or anything mentioning an error.
+      const match =
+        line.match(/^([^:]+):(\d+):(\d+):\s*(Error|Warning):\s*(.+)$/) ||
+        line.match(/^([^:]+):(\d+):()\s*(Error|Warning):\s*(.+)$/);
       if (match) {
         errors.push({
           message: match[5],
-          line: parseInt(match[2]) - 1, // VSCode uses 0-based line numbers
-          column: parseInt(match[3]) - 1,
-          severity:
-            match[4].toLowerCase() === "error"
-              ? "error"
-              : /* c8 ignore next */ "warning",
+          line: parseInt(match[2], 10) - 1,
+          ...(match[3] ? { column: parseInt(match[3], 10) - 1 } : {}),
+          severity: match[4] === "Error" ? "error" : "warning",
         });
-      } else {
-        // Try simpler format: "filename:line: Error: message"
-        const simpleMatch = line.match(
-          /^([^:]+):(\d+):\s*(Error|Warning):\s*(.+)$/,
-        );
-        /* c8 ignore next 7 */
-        if (simpleMatch) {
-          errors.push({
-            message: simpleMatch[4],
-            line: parseInt(simpleMatch[2]) - 1,
-            severity:
-              simpleMatch[3].toLowerCase() === "error" ? "error" : "warning",
-          });
-        } else if (line.includes("Error:") || line.includes("Warning:")) {
-          // Fallback for unstructured error messages
-          errors.push({
-            message: line,
-            severity: line.includes("Warning:")
-              ? /* c8 ignore next */ "warning"
-              : "error",
-          });
-        }
+      } else if (line.includes("Error:") || line.includes("Warning:")) {
+        errors.push({
+          message: line,
+          severity: line.includes("Warning:") ? "warning" : "error",
+        });
       }
+    }
+
+    if (location) {
+      finish("Transaction error");
     }
 
     return errors;
@@ -309,9 +325,10 @@ export class LedgerCli {
 
   async isLedgerAvailable(): Promise<boolean> {
     try {
-      const result = await this.runLedgerCommand(["--version"], "");
+      const result = await runLedger(["--version"], {
+        executable: this.executable,
+      });
       return result.success;
-      /* c8 ignore next 3 */
     } catch {
       return false;
     }

@@ -1,0 +1,8 @@
+[
+  { "message": "Syntax error", "line": 4, "column": 9, "severity": "error" },
+  { "message": "Odd spacing", "line": 5, "column": 1, "severity": "warning" },
+  { "message": "No column here", "line": 7, "severity": "error" },
+  { "message": "Nor here", "line": 8, "severity": "warning" },
+  { "message": "Error: something with no location", "severity": "error" },
+  { "message": "Warning: likewise", "severity": "warning" }
+]

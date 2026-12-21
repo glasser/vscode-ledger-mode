@@ -1,0 +1,4 @@
+While parsing file "", line 4:
+Something unexpected
+While parsing file "", line 9:
+Something else

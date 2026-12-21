@@ -109,6 +109,11 @@
     "configuration": {
       "title": "Ledger Mode",
       "properties": {
+        "ledger.executablePath": {
+          "type": "string",
+          "default": "ledger",
+          "description": "Path to the ledger binary. The default finds it on your PATH."
+        },
         "ledger.completionCommentStripPatterns": {
           "type": "array",
           "items": {

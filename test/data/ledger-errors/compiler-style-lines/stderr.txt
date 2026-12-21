@@ -1,0 +1,7 @@
+books.ledger:5:10: Error: Syntax error
+books.ledger:6:2: Warning: Odd spacing
+books.ledger:8: Error: No column here
+books.ledger:9: Warning: Nor here
+Error: something with no location
+Warning: likewise
+just chatter

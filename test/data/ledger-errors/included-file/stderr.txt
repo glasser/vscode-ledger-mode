@@ -1,0 +1,11 @@
+In file included from "", line 7:
+While parsing file "/books/archive.ledger", line 3:
+While balancing transaction from "/books/archive.ledger", lines 1-3:
+> 2020-01-01 Market
+>  Expenses:Groceries  $1
+>  Assets:Checking  $2
+Unbalanced remainder is:
+                  $3
+Amount to balance against:
+                  $3
+Error: Transaction does not balance

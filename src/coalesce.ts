@@ -1,10 +1,10 @@
 // Keeps the number of `ledger` processes under control.
 //
-// Every ledger CLI run parses the whole file; on a large ledger that is several
-// seconds and >2 GB of RAM per process. Several features re-run ledger whenever
-// the file changes (diagnostics, the balance report, the reconcile view), and an
-// external tool rewriting the file many times in a row used to fan out into
-// dozens of concurrent processes and exhaust memory.
+// Every ledger CLI run parses the whole file, which takes real time and memory
+// on a large ledger. Several features re-run ledger whenever the file changes
+// (diagnostics, the balance report, the reconcile view), and an external tool
+// rewriting the file many times in a row used to fan out into dozens of
+// concurrent processes and exhaust memory.
 
 /**
  * Runs an async task with at most one execution in flight. Requests that arrive

@@ -1,49 +1,36 @@
-// Provides error diagnostics by running ledger CLI on the file
+// Provides error diagnostics by running ledger CLI on the document
 // Shows errors in VSCode's Problems panel
 
 import * as vscode from "vscode";
-import { LedgerCli } from "./ledgerCli";
+import { LedgerCli, LedgerError } from "./ledgerCli";
 import { CoalescingTask } from "./coalesce";
 
+/** How long typing must pause before the document is checked. */
+const TYPING_DEBOUNCE_MS = 1000;
+
 export function registerDiagnosticProvider(context: vscode.ExtensionContext) {
-  const ledgerCli = new LedgerCli();
   const collection = vscode.languages.createDiagnosticCollection("ledger");
   const diagnosticProvider = new LedgerDiagnosticProvider(
-    ledgerCli,
+    new LedgerCli(),
     collection,
   );
+  const check = (doc: vscode.TextDocument) => {
+    if (doc.languageId === "ledger") {
+      void diagnosticProvider.updateDiagnostics(doc);
+    }
+  };
 
-  // Check diagnostics when document is opened, saved, or changed
-  vscode.workspace.onDidOpenTextDocument(
-    (doc) => {
-      if (doc.languageId === "ledger") {
-        diagnosticProvider.updateDiagnostics(doc);
-      }
-    },
-    null,
-    context.subscriptions,
-  );
+  vscode.workspace.onDidOpenTextDocument(check, null, context.subscriptions);
+  vscode.workspace.onDidSaveTextDocument(check, null, context.subscriptions);
 
-  vscode.workspace.onDidSaveTextDocument(
-    (doc) => {
-      /* c8 ignore next 3 */
-      if (doc.languageId === "ledger") {
-        diagnosticProvider.updateDiagnostics(doc);
-      }
-    },
-    null,
-    context.subscriptions,
-  );
-
-  // Also check on document change, but debounced
+  // While typing, check what is in the editor (saved or not) once the
+  // typing pauses.
   let timeout: NodeJS.Timeout | undefined;
   vscode.workspace.onDidChangeTextDocument(
     (event) => {
       if (event.document.languageId === "ledger") {
         clearTimeout(timeout);
-        timeout = setTimeout(() => {
-          diagnosticProvider.updateDiagnostics(event.document);
-        }, 1000); // 1 second debounce
+        timeout = setTimeout(() => check(event.document), TYPING_DEBOUNCE_MS);
       }
     },
     null,
@@ -54,37 +41,74 @@ export function registerDiagnosticProvider(context: vscode.ExtensionContext) {
   vscode.workspace.onDidCloseTextDocument(
     (doc) => {
       collection.delete(doc.uri);
+      diagnosticProvider.forget(doc);
     },
     null,
     context.subscriptions,
   );
 
   // Check all open ledger documents
-  /* c8 ignore next 5 */
-  vscode.workspace.textDocuments.forEach((doc) => {
-    if (doc.languageId === "ledger") {
-      diagnosticProvider.updateDiagnostics(doc);
-    }
-  });
+  vscode.workspace.textDocuments.forEach(check);
 
-  context.subscriptions.push(collection);
+  context.subscriptions.push(collection, {
+    dispose: () => clearTimeout(timeout),
+  });
 }
 
-class LedgerDiagnosticProvider {
+/** Turns one problem ledger reported into a diagnostic on `document`. */
+export function toDiagnostic(
+  error: LedgerError,
+  document: vscode.TextDocument,
+): vscode.Diagnostic {
+  // Ledger can name a line past the end (the file's last line without a
+  // newline, for instance); stay inside the document.
+  const line = Math.min(error.line ?? 0, document.lineCount - 1);
+  const range =
+    error.column !== undefined
+      ? new vscode.Range(line, error.column, line, error.column + 1)
+      : new vscode.Range(
+          line,
+          0,
+          line,
+          Math.max(1, document.lineAt(line).text.length),
+        );
+
+  const diagnostic = new vscode.Diagnostic(
+    range,
+    error.message,
+    error.severity === "warning"
+      ? vscode.DiagnosticSeverity.Warning
+      : vscode.DiagnosticSeverity.Error,
+  );
+  diagnostic.source = "ledger";
+
+  // A problem in an included file is shown on the include line, with a
+  // link to where it really is.
+  if (error.related) {
+    diagnostic.relatedInformation = [
+      new vscode.DiagnosticRelatedInformation(
+        new vscode.Location(
+          vscode.Uri.file(error.related.file),
+          new vscode.Position(error.related.line, 0),
+        ),
+        error.message,
+      ),
+    ];
+  }
+  return diagnostic;
+}
+
+export class LedgerDiagnosticProvider {
   // One ledger run in flight per document; bursts of changes merge into one rerun.
   private readonly tasks = new Map<string, CoalescingTask>();
   private readonly latestDocument = new Map<string, vscode.TextDocument>();
 
   constructor(
-    private ledgerCli: LedgerCli,
+    private ledgerCli: Pick<LedgerCli, "validateText">,
     private collection: vscode.DiagnosticCollection,
   ) {}
 
   updateDiagnostics(document: vscode.TextDocument): Promise<void> {
-    /* c8 ignore next 3 */
-    if (document.languageId !== "ledger") {
-      return Promise.resolve();
-    }
     const key = document.uri.toString();
     this.latestDocument.set(key, document);
     let task = this.tasks.get(key);
@@ -97,54 +121,28 @@ class LedgerDiagnosticProvider {
     return task.request();
   }
 
+  /** Drops what is remembered about a closed document. */
+  forget(document: vscode.TextDocument): void {
+    const key = document.uri.toString();
+    this.tasks.delete(key);
+    this.latestDocument.delete(key);
+  }
+
   private async validate(document: vscode.TextDocument): Promise<void> {
     try {
-      const errors = await this.ledgerCli.validateFile(document.fileName);
-      const diagnostics: vscode.Diagnostic[] = errors.map((error) => {
-        const range =
-          error.line !== undefined
-            ? error.column !== undefined
-              ? /* c8 ignore next 5 */
-                new vscode.Range(
-                  error.line,
-                  error.column,
-                  error.line,
-                  error.column + 1,
-                )
-              : new vscode.Range(
-                  error.line,
-                  0,
-                  error.line,
-                  Math.max(1, document.lineAt(error.line).text.length),
-                )
-            : /* c8 ignore next */
-              new vscode.Range(
-                0,
-                0,
-                0,
-                Math.max(1, document.lineAt(0).text.length),
-              );
-
-        const severity =
-          error.severity === "warning"
-            ? /* c8 ignore next */
-              vscode.DiagnosticSeverity.Warning
-            : vscode.DiagnosticSeverity.Error;
-
-        const diagnostic = new vscode.Diagnostic(
-          range,
-          error.message,
-          severity,
-        );
-        diagnostic.source = "ledger";
-        return diagnostic;
-      });
-
-      this.collection.set(document.uri, diagnostics);
-      /* c8 ignore next 5 */
+      // The text in the editor, which may not be saved yet.
+      const errors = await this.ledgerCli.validateText(
+        document.getText(),
+        document.fileName,
+      );
+      this.collection.set(
+        document.uri,
+        errors.map((error) => toDiagnostic(error, document)),
+      );
     } catch (error) {
+      // Ledger could not be run at all (not installed, most likely). That is
+      // not a problem with the file.
       console.error("Failed to validate ledger file:", error);
-      // Clear diagnostics if validation fails due to ledger not being available
       this.collection.set(document.uri, []);
     }
   }

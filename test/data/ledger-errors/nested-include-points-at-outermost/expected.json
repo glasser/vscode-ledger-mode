@@ -1,0 +1,8 @@
+[
+  {
+    "message": "2020.ledger line 9: Invalid date: 2020-02-30",
+    "line": 2,
+    "severity": "error",
+    "related": { "file": "/books/years/2020.ledger", "line": 8 }
+  }
+]

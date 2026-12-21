@@ -7,6 +7,10 @@ import * as path from "path";
 import * as fs from "fs";
 import * as os from "os";
 import { LedgerCli } from "../../src/ledgerCli";
+import {
+  LedgerDiagnosticProvider,
+  toDiagnostic,
+} from "../../src/diagnosticProvider";
 
 suite("Diagnostic Provider Tests", () => {
   let document: vscode.TextDocument;
@@ -232,6 +236,147 @@ suite("Diagnostic Provider Tests", () => {
       0,
       "Diagnostics should be cleared after file close",
     );
+  });
+
+  test("Should check unsaved text once typing pauses", async function () {
+    this.timeout(10000);
+    const filePath = path.join(tempDir, "typing.ledger");
+    fs.writeFileSync(
+      filePath,
+      "2024-01-01 Market\n Expenses:Groceries  $5\n Assets:Checking\n",
+    );
+    document = await vscode.workspace.openTextDocument(
+      vscode.Uri.file(filePath),
+    );
+    editor = await vscode.window.showTextDocument(document);
+
+    // Type an amount that unbalances the transaction, and don't save.
+    await editor.edit((edit) =>
+      edit.insert(new vscode.Position(2, 16), "  $-4"),
+    );
+    assert.ok(document.isDirty);
+
+    const deadline = Date.now() + 8000;
+    let diagnostics: vscode.Diagnostic[] = [];
+    while (diagnostics.length === 0 && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      diagnostics = vscode.languages.getDiagnostics(document.uri);
+    }
+
+    assert.strictEqual(diagnostics.length, 1);
+    assert.ok(diagnostics[0].message.includes("does not balance"));
+    assert.strictEqual(diagnostics[0].range.start.line, 2);
+    assert.ok(document.isDirty, "the file on disk is still the valid one");
+
+    await vscode.commands.executeCommand(
+      "workbench.action.revertAndCloseActiveEditor",
+    );
+    editor = undefined as any;
+  });
+
+  test("Should show an included file's error on the include line", async () => {
+    const included = path.join(tempDir, "archive.ledger");
+    fs.writeFileSync(
+      included,
+      "2020-01-01 Bakery\n Expenses:Dining  $5\n Assets:Checking  $-4\n",
+    );
+    const filePath = path.join(tempDir, "with-include.ledger");
+    fs.writeFileSync(filePath, "; my books\n\ninclude archive.ledger\n");
+
+    document = await vscode.workspace.openTextDocument(
+      vscode.Uri.file(filePath),
+    );
+    editor = await vscode.window.showTextDocument(document);
+
+    const deadline = Date.now() + 8000;
+    let diagnostics: vscode.Diagnostic[] = [];
+    while (diagnostics.length === 0 && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      diagnostics = vscode.languages.getDiagnostics(document.uri);
+    }
+
+    assert.strictEqual(diagnostics.length, 1);
+    assert.strictEqual(
+      diagnostics[0].message,
+      "archive.ledger line 3: Transaction does not balance (off by $1)",
+    );
+    assert.strictEqual(diagnostics[0].range.start.line, 2);
+    assert.strictEqual(diagnostics[0].range.end.character, 22);
+    const related = diagnostics[0].relatedInformation!;
+    assert.strictEqual(related.length, 1);
+    assert.strictEqual(
+      path.basename(related[0].location.uri.fsPath),
+      "archive.ledger",
+    );
+    assert.strictEqual(related[0].location.range.start.line, 2);
+  });
+
+  test("Should place diagnostics sensibly whatever ledger reports", async () => {
+    document = await vscode.workspace.openTextDocument({
+      content: "2024-01-01 Market\n\n Assets:Checking",
+      language: "plaintext",
+    });
+
+    // A column: one character wide
+    const withColumn = toDiagnostic(
+      { message: "here", line: 0, column: 4, severity: "warning" },
+      document,
+    );
+    assert.deepStrictEqual(
+      [withColumn.range.start.character, withColumn.range.end.character],
+      [4, 5],
+    );
+    assert.strictEqual(withColumn.severity, vscode.DiagnosticSeverity.Warning);
+    assert.strictEqual(withColumn.source, "ledger");
+
+    // No column: the whole line, and at least one character on an empty one
+    const emptyLine = toDiagnostic(
+      { message: "here", line: 1, severity: "error" },
+      document,
+    );
+    assert.strictEqual(emptyLine.range.end.character, 1);
+    assert.strictEqual(emptyLine.severity, vscode.DiagnosticSeverity.Error);
+
+    // No line at all: the top of the file
+    const noLine = toDiagnostic({ message: "x", severity: "error" }, document);
+    assert.strictEqual(noLine.range.start.line, 0);
+    assert.strictEqual(noLine.range.end.character, 17);
+
+    // A line past the end: the last line
+    const pastEnd = toDiagnostic(
+      { message: "x", line: 99, severity: "error" },
+      document,
+    );
+    assert.strictEqual(pastEnd.range.start.line, 2);
+  });
+
+  test("Should show no diagnostics when ledger can't be run", async () => {
+    document = await vscode.workspace.openTextDocument({
+      content: "2024-01-01 Market",
+      language: "plaintext",
+    });
+    const collection = vscode.languages.createDiagnosticCollection("test");
+    try {
+      collection.set(document.uri, [
+        new vscode.Diagnostic(new vscode.Range(0, 0, 0, 1), "stale"),
+      ]);
+      const provider = new LedgerDiagnosticProvider(
+        new LedgerCli(path.join(tempDir, "no-such-ledger")),
+        collection,
+      );
+
+      const originalError = console.error;
+      console.error = () => undefined;
+      try {
+        await provider.updateDiagnostics(document);
+      } finally {
+        console.error = originalError;
+      }
+
+      assert.strictEqual(collection.get(document.uri)?.length, 0);
+    } finally {
+      collection.dispose();
+    }
   });
 
   test("Should handle non-ledger files gracefully", async () => {
