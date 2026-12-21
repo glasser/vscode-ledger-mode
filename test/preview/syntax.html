@@ -113,37 +113,37 @@
 <span class="comment">; Test basic account names</span>
 <span class="date">2024-01-15</span><span class="reconciliation"> * </span>Test Transaction
     <span class="account">Assets:Checking</span>                       <span class="amount">$100.00</span>
-<span class="comment">;   ^^^^^^^^^^^^^^^ entity.name.account.cleared.ledger</span>
+<span class="comment">;   ^^^^^^^^^^^^^^^ meta.account.cleared.ledger</span>
     <span class="account">Expenses:Food:Groceries</span>               <span class="amount">$100.00</span>
-<span class="comment">;   ^^^^^^^^^^^^^^^^^^^^^^^ entity.name.account.cleared.ledger</span>
+<span class="comment">;   ^^^^^^^^^^^^^^^^^^^^^^^ meta.account.cleared.ledger</span>
 
 <span class="comment">; Test account names with spaces</span>
 <span class="date">2024-01-16</span><span class="reconciliation"> * </span>Test Transaction
     <span class="account">Assets:Checking</span> Account               <span class="amount">$200.00</span>
-<span class="comment">;   ^^^^^^^^^^^^^^^^^^^^^^^ entity.name.account.cleared.ledger</span>
+<span class="comment">;   ^^^^^^^^^^^^^^^^^^^^^^^ meta.account.cleared.ledger</span>
     <span class="account">Expenses:Dining</span> Out                   <span class="amount">$50.00</span>
-<span class="comment">;   ^^^^^^^^^^^^^^^^^^^ entity.name.account.cleared.ledger</span>
+<span class="comment">;   ^^^^^^^^^^^^^^^^^^^ meta.account.cleared.ledger</span>
 
 <span class="comment">; Test account names with parentheses</span>
 <span class="date">2024-01-17</span><span class="reconciliation"> * </span>Test Transaction
     <span class="account">Assets:401</span>(k) Plan                    <span class="amount">$500.00</span>
-<span class="comment">;   ^^^^^^^^^^^^^^^^^^ entity.name.account.cleared.ledger</span>
+<span class="comment">;   ^^^^^^^^^^^^^^^^^^ meta.account.cleared.ledger</span>
     <span class="account">Liabilities:Credit</span> Card (Visa)        <span class="amount">$100.00</span>
-<span class="comment">;   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ entity.name.account.cleared.ledger</span>
+<span class="comment">;   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ meta.account.cleared.ledger</span>
 
 <span class="comment">; Test account names with mixed characters</span>
 <span class="date">2024-01-18</span><span class="reconciliation"> * </span>Test Transaction
     <span class="account">Assets:Bank_Account-1</span>                 <span class="amount">$300.00</span>
-<span class="comment">;   ^^^^^^^^^^^^^^^^^^^^^ entity.name.account.cleared.ledger</span>
+<span class="comment">;   ^^^^^^^^^^^^^^^^^^^^^ meta.account.cleared.ledger</span>
     <span class="account">Expenses:Auto:Gas</span> &amp; Oil               <span class="amount">$75.00</span>
-<span class="comment">;   ^^^^^^^^^^^^^^^^^^^^^^^ entity.name.account.cleared.ledger</span>
+<span class="comment">;   ^^^^^^^^^^^^^^^^^^^^^^^ meta.account.cleared.ledger</span>
 
 <span class="comment">; Test single character account names</span>
 <span class="date">2024-01-19</span><span class="reconciliation"> * </span>Test Transaction
     A                                     <span class="amount">$50.00</span>
-<span class="comment">;   ^ entity.name.account.cleared.ledger</span>
+<span class="comment">;   ^ meta.account.cleared.ledger</span>
     <span class="account">X:Y</span>                                   <span class="amount">$25.00</span>
-<span class="comment">;   ^^^ entity.name.account.cleared.ledger</span></pre>
+<span class="comment">;   ^^^ meta.account.cleared.ledger</span></pre>
         </div>
     </div>
 
@@ -249,7 +249,7 @@
 <span class="date">2024-01-15</span><span class="reconciliation"> * </span>Test Transaction
    <span class="reconciliation"> * </span>Assets:Checking Account             <span class="amount">$100.00</span>
 <span class="comment">;   ^ invalid.illegal.ledger</span>
-<span class="comment">;     ^^^^^^^^^^^^^^^^^^^^^^^ entity.name.account.cleared.ledger</span>
+<span class="comment">;     ^^^^^^^^^^^^^^^^^^^^^^^ meta.account.cleared.ledger</span>
 <span class="comment">;                                         ^^^^^^^ constant.numeric.amount.ledger</span>
 
 <span class="comment">; Test pending posting with reconciliation marker  </span>
@@ -262,25 +262,25 @@
 <span class="comment">; Test uncleared posting (no marker)</span>
 <span class="date">2024-01-17</span> Test Transaction
     <span class="account">Assets:Investment</span> Account             <span class="amount">$300.00</span>
-<span class="comment">;   ^^^^^^^^^^^^^^^^^^^^^^^^^ entity.name.account.uncleared.ledger</span>
+<span class="comment">;   ^^^^^^^^^^^^^^^^^^^^^^^^^ meta.account.uncleared.ledger</span>
 <span class="comment">;                                         ^^^^^^^ constant.numeric.amount.ledger</span>
 
 <span class="comment">; Test account with spaces and parentheses</span>
 <span class="date">2024-01-18</span><span class="reconciliation"> * </span>Test Transaction
    <span class="reconciliation"> * </span>Assets:401(k) Plan:Employee Match   <span class="amount">$150.00</span>
 <span class="comment">;   ^ invalid.illegal.ledger</span>
-<span class="comment">;     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ entity.name.account.cleared.ledger</span>
+<span class="comment">;     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ meta.account.cleared.ledger</span>
 <span class="comment">;                                         ^^^^^^^ constant.numeric.amount.ledger</span>
 
 <span class="comment">; Test different currency symbols</span>
 <span class="date">2024-01-19</span><span class="reconciliation"> * </span>Currency Test
    <span class="reconciliation"> * </span>Assets:Euro Account                 €500.00
 <span class="comment">;   ^ invalid.illegal.ledger</span>
-<span class="comment">;     ^^^^^^^^^^^^^^^^^^^ entity.name.account.cleared.ledger</span>
+<span class="comment">;     ^^^^^^^^^^^^^^^^^^^ meta.account.cleared.ledger</span>
 <span class="comment">;                                         ^^^^^^^ constant.numeric.amount.ledger</span>
    <span class="reconciliation"> * </span>Assets:Pound Account                £300.00
 <span class="comment">;   ^ invalid.illegal.ledger</span>
-<span class="comment">;     ^^^^^^^^^^^^^^^^^^^^ entity.name.account.cleared.ledger</span>
+<span class="comment">;     ^^^^^^^^^^^^^^^^^^^^ meta.account.cleared.ledger</span>
 <span class="comment">;                                         ^^^^^^^ constant.numeric.amount.ledger</span></pre>
         </div>
     </div>
@@ -298,7 +298,7 @@
 <span class="date">2024-01-15</span><span class="reconciliation"> * </span>Grocery Store
 <span class="comment">; &lt;---------- constant.numeric.date.ledger</span>
 <span class="comment">;          ^ invalid.illegal.ledger</span>
-<span class="comment">;            ^^^^^^^^^^^^^ entity.name.merchant.cleared.ledger</span>
+<span class="comment">;            ^^^^^^^^^^^^^ meta.payee.cleared.ledger</span>
 
 <span class="comment">; Test pending transaction</span>
 <span class="date">2024-01-16</span><span class="reconciliation"> ! </span>Gas Station
@@ -316,20 +316,37 @@
 <span class="comment">; Test uncleared transaction  </span>
 <span class="date">2024-01-17</span> Coffee Shop
 <span class="comment">; &lt;---------- constant.numeric.date.ledger</span>
-<span class="comment">;          ^^^^^^^^^^^ entity.name.merchant.uncleared.ledger</span>
+<span class="comment">;          ^^^^^^^^^^^ meta.payee.uncleared.ledger</span>
 
 <span class="comment">; Test uncleared transaction with inline comment</span>
 <span class="date">2024-01-20</span> Bookstore  ; bought novels
 <span class="comment">; &lt;---------- constant.numeric.date.ledger</span>
-<span class="comment">;          ^^^^^^^^^ entity.name.merchant.uncleared.ledger</span>
+<span class="comment">;          ^^^^^^^^^ meta.payee.uncleared.ledger</span>
 <span class="comment">;                     ^^^^^^^^^^^^^^ comment.line.semicolon.ledger</span>
 
 <span class="comment">; Test transaction with inline comment</span>
 <span class="date">2024-01-18</span><span class="reconciliation"> * </span>Supermarket  ; bought groceries
 <span class="comment">; &lt;---------- constant.numeric.date.ledger</span>
 <span class="comment">;          ^ invalid.illegal.ledger</span>
-<span class="comment">;            ^^^^^^^^^^^ entity.name.merchant.cleared.ledger</span>
+<span class="comment">;            ^^^^^^^^^^^ meta.payee.cleared.ledger</span>
 <span class="comment">;                         ^^^^^^^^^^^^^^^^^^ comment.line.semicolon.ledger</span>
+
+<span class="comment">; A ; after a single space is part of the payee, as in ledger</span>
+<span class="date">2024-01-21</span> Fish; Chips
+<span class="comment">; &lt;---------- constant.numeric.date.ledger</span>
+<span class="comment">;          ^^^^^^^^^^^ meta.payee.uncleared.ledger</span>
+
+<span class="date">2024-01-21</span><span class="reconciliation"> * </span>Fish ; Chips
+<span class="comment">;            ^^^^^^^^^^^^ meta.payee.cleared.ledger</span>
+
+<span class="comment">; A note needs two spaces (or a tab) before its ;</span>
+<span class="date">2024-01-21</span><span class="reconciliation"> * </span>Fish ; Chips  ; takeaway
+<span class="comment">;            ^^^^^^^^^^^^ meta.payee.cleared.ledger</span>
+<span class="comment">;                          ^^^^^^^^^^ comment.line.semicolon.ledger</span>
+
+<span class="date">2024-01-21</span> Fish	; after a tab
+<span class="comment">;          ^^^^ meta.payee.uncleared.ledger</span>
+<span class="comment">;               ^^^^^^^^^^^^^ comment.line.semicolon.ledger</span>
 </pre>
         </div>
     </div>

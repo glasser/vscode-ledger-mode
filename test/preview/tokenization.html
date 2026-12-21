@@ -177,7 +177,7 @@
             <li><strong>Invalid input handling</strong>: Ensuring malformed lines are properly rejected</li>
             <li><strong>Edge cases</strong>: Special characters, various date formats, complex amounts</li>
         </ul>
-        <p><strong>Total test cases:</strong> 22</p>
+        <p><strong>Total test cases:</strong> 18</p>
     </div>
 
         <div class="file-section">
@@ -432,88 +432,6 @@
 }</pre>
                                     </div>
                             </div>
-                        </div>
-                </div>
-        </div>
-        <div class="file-section">
-            <h2>reconciliation parsing examples</h2>
-                <div class="test-cases-grid">
-                        <div class="test-case ">
-                            <div class="test-header">
-                                <h3>Parse transaction line with reconciliation marker</h3>
-                                <span class="test-type">transaction</span>
-                            </div>
-                            <div class="test-content">
-                                    <div class="input-section">
-                                        <div class="section-header">Input</div>
-                                        <div class="ledger-line">2024-01-15 * Grocery Store</div>
-                                    </div>
-                                    <div class="expected-section">
-                                        <div class="section-header">Expected</div>
-                                        <pre class="json-output">{
-  &quot;date&quot;: &quot;2024-01-15&quot;,
-  &quot;status&quot;: &quot;*&quot;,
-  &quot;rest&quot;: &quot; Grocery Store&quot;
-}</pre>
-                                    </div>
-                            </div>
-                        </div>
-                        <div class="test-case ">
-                            <div class="test-header">
-                                <h3>Parse posting line with reconciliation marker</h3>
-                                <span class="test-type">posting</span>
-                            </div>
-                            <div class="test-content">
-                                    <div class="input-section">
-                                        <div class="section-header">Input</div>
-                                        <div class="ledger-line">    * Expenses:Food    $25.00</div>
-                                    </div>
-                                    <div class="expected-section">
-                                        <div class="section-header">Expected</div>
-                                        <pre class="json-output">{
-  &quot;status&quot;: &quot;*&quot;,
-  &quot;indent&quot;: &quot;    &quot;,
-  &quot;rest&quot;: &quot;Expenses:Food    $25.00&quot;
-}</pre>
-                                    </div>
-                            </div>
-                        </div>
-                        <div class="test-case ">
-                            <div class="test-header">
-                                <h3>Parse posting line with comment</h3>
-                                <span class="test-type">posting</span>
-                            </div>
-                            <div class="test-content">
-                                    <div class="input-section">
-                                        <div class="section-header">Input</div>
-                                        <div class="ledger-line">    Expenses:Food    $25.00    ; lunch</div>
-                                    </div>
-                                    <div class="expected-section">
-                                        <div class="section-header">Expected</div>
-                                        <pre class="json-output">{
-  &quot;status&quot;: &quot;&quot;,
-  &quot;indent&quot;: &quot;    &quot;,
-  &quot;rest&quot;: &quot;Expenses:Food    $25.00    ; lunch&quot;
-}</pre>
-                                    </div>
-                            </div>
-                        </div>
-                        <div class="test-case ">
-                            <div class="test-header">
-                                <h3>Invalid lines that should not parse as transactions</h3>
-                                <span class="test-type">transaction</span>
-                            </div>
-                            <div class="test-content">
-                                    <div class="input-section full-width">
-                                        <div class="section-header">Test Inputs (Should Not Parse)</div>
-                                        <div class="inputs-list">
-                                                <div class="ledger-line">invalid line</div>
-                                                <div class="ledger-line">  not a valid transaction</div>
-                                                <div class="ledger-line">;; comment line</div>
-                                        </div>
-                                        
-                                    </div>
-                                                            </div>
                         </div>
                 </div>
         </div>

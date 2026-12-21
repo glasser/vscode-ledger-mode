@@ -164,12 +164,12 @@
             <li>Getting cleared+pending balance for reconciliation</li>
             <li>Parsing ledger's "emacs" output format</li>
         </ul>
-        <p><strong>Test cases:</strong> 8</p>
+        <p><strong>Test cases:</strong> 12</p>
     </div>
 
     <div class="test-case">
         <div class="test-header">
-            <h3 class="test-title">Basic_transactions</h3>
+            <h3 class="test-title">Basic_transactions<span class="account-badge">Assets:Checking</span></h3>
             <p class="test-name">test/data/reconcile-ledger-interface/basic_transactions/</p>
             <p class="test-description">Basic transaction types with different statuses</p>
         </div>
@@ -277,7 +277,7 @@
     </div>
     <div class="test-case">
         <div class="test-header">
-            <h3 class="test-title">Fake_status_in_description</h3>
+            <h3 class="test-title">Fake_status_in_description<span class="account-badge">Assets:Checking</span></h3>
             <p class="test-name">test/data/reconcile-ledger-interface/fake_status_in_description/</p>
             <p class="test-description">Ensure status markers in descriptions are not treated as actual status</p>
         </div>
@@ -378,62 +378,67 @@
 <span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">29</span>    Assets:Checking                  $-25.00</pre>
             </div>
 
+            <div class="section">
+                <div class="section-title">Expected Accounts</div>
+                <div class="accounts-list">
+                    <span class="account-tag">Assets:Checking</span>
+                    <span class="account-tag">Assets:Savings</span>
+                    <span class="account-tag">Expenses:ClearedOnly</span>
+                    <span class="account-tag">Expenses:ClearedPostingOnly</span>
+                    <span class="account-tag">Expenses:Food</span>
+                    <span class="account-tag">Expenses:PendingOnly</span>
+                    <span class="account-tag">Expenses:PendingPostingOnly</span>
+                    <span class="account-tag">Expenses:Transportation</span>
+                    <span class="account-tag">Income:Salary</span>
+                </div>
+            </div>
+
+        </div>
+    </div>
+    <div class="test-case">
+        <div class="test-header">
+            <h3 class="test-title">Last_cleared_transaction<span class="account-badge">Assets:Checking</span></h3>
+            <p class="test-name">test/data/reconcile-ledger-interface/last_cleared_transaction/</p>
+            <p class="test-description">Test getting the most recent cleared transaction for an account</p>
+        </div>
+        <div class="test-content">
+            <div class="section">
+                <div class="section-title">Input File (input.ledger)</div>
+                <pre class="content"><span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">1</span>2024-01-01 Opening Balance
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">2</span>    Assets:Checking              $2000.00
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">3</span>    Equity:Opening Balances
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">4</span>
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">5</span>2024-01-02 * Cleared Transaction
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">6</span>    Expenses:Food                 $100.00
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">7</span>    Assets:Checking
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">8</span>
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">9</span>2024-01-05 * Most Recent Cleared Transaction
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">10</span>    Expenses:Utilities             $75.00
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">11</span>    Assets:Checking
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">12</span>
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">13</span>2024-01-06 ! Pending Transaction
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">14</span>    Expenses:Groceries            $125.00
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">15</span>    Assets:Checking
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">16</span>
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">17</span>2024-01-07 Uncleared Transaction
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">18</span>    Expenses:Gas                   $50.00
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">19</span>    Assets:Checking
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">20</span></pre>
+            </div>
+
 
             <div class="section">
-                <div class="section-title">Expected Transactions (9 uncleared)</div>
+                <div class="section-title">Expected Transactions ( uncleared)</div>
                 <div class="expected-list">
                     <div class="expected-item">
                         <div class="transaction-header">
-                            <span class="line-num">Line :</span>
-                             
+                            <span class="line-num">Line 9:</span>
+                            2024/01/05 Most Recent Cleared Transaction
                         </div>
-                    </div>
-                    <div class="expected-item">
-                        <div class="transaction-header">
-                            <span class="line-num">Line :</span>
-                             
-                        </div>
-                    </div>
-                    <div class="expected-item">
-                        <div class="transaction-header">
-                            <span class="line-num">Line :</span>
-                             
-                        </div>
-                    </div>
-                    <div class="expected-item">
-                        <div class="transaction-header">
-                            <span class="line-num">Line :</span>
-                             
-                        </div>
-                    </div>
-                    <div class="expected-item">
-                        <div class="transaction-header">
-                            <span class="line-num">Line :</span>
-                             
-                        </div>
-                    </div>
-                    <div class="expected-item">
-                        <div class="transaction-header">
-                            <span class="line-num">Line :</span>
-                             
-                        </div>
-                    </div>
-                    <div class="expected-item">
-                        <div class="transaction-header">
-                            <span class="line-num">Line :</span>
-                             
-                        </div>
-                    </div>
-                    <div class="expected-item">
-                        <div class="transaction-header">
-                            <span class="line-num">Line :</span>
-                             
-                        </div>
-                    </div>
-                    <div class="expected-item">
-                        <div class="transaction-header">
-                            <span class="line-num">Line :</span>
-                             
+                        <div class="posting status-cleared">
+                            <span class="line-num">L11</span>
+                            [*]
+                            Assets:Checking $-75.00
                         </div>
                     </div>
                 </div>
@@ -442,7 +447,25 @@
     </div>
     <div class="test-case">
         <div class="test-header">
-            <h3 class="test-title">Line_numbers_with_comments_and_blanks</h3>
+            <h3 class="test-title">Ledger_cli_error<span class="account-badge">Assets:Checking</span></h3>
+            <p class="test-name">test/data/reconcile-ledger-interface/ledger_cli_error/</p>
+            <p class="test-description">When the ledger file fails to parse or balance, every query must fail loudly rather than return something that looks like a real answer</p>
+        </div>
+        <div class="test-content">
+            <div class="section">
+                <div class="section-title">Input File (input.ledger)</div>
+                <pre class="content"><span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">1</span>2024-01-01 Unbalanced Transaction
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">2</span>    Assets:Checking              $100.00
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">3</span>    Expenses:Food                 $50.00
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">4</span></pre>
+            </div>
+
+
+        </div>
+    </div>
+    <div class="test-case">
+        <div class="test-header">
+            <h3 class="test-title">Line_numbers_with_comments_and_blanks<span class="account-badge">Assets:Checking</span></h3>
             <p class="test-name">test/data/reconcile-ledger-interface/line_numbers_with_comments_and_blanks/</p>
             <p class="test-description">Test that line numbers correctly map to the original file with comments and blank lines</p>
         </div>
@@ -484,7 +507,7 @@
     </div>
     <div class="test-case">
         <div class="test-header">
-            <h3 class="test-title">Mixed_status_filtering</h3>
+            <h3 class="test-title">Mixed_status_filtering<span class="account-badge">Assets:Checking</span></h3>
             <p class="test-name">test/data/reconcile-ledger-interface/mixed_status_filtering/</p>
             <p class="test-description">Test filtering by account AND only returning uncleared transactions</p>
         </div>
@@ -555,7 +578,7 @@
     </div>
     <div class="test-case">
         <div class="test-header">
-            <h3 class="test-title">Multiple_transaction_line_numbers</h3>
+            <h3 class="test-title">Multiple_transaction_line_numbers<span class="account-badge">Assets:Checking</span></h3>
             <p class="test-name">test/data/reconcile-ledger-interface/multiple_transaction_line_numbers/</p>
             <p class="test-description">Test line numbers for multiple transactions in sequence</p>
         </div>
@@ -618,7 +641,44 @@
     </div>
     <div class="test-case">
         <div class="test-header">
-            <h3 class="test-title">Posting_status</h3>
+            <h3 class="test-title">No_cleared_transaction<span class="account-badge">Assets:Checking</span></h3>
+            <p class="test-name">test/data/reconcile-ledger-interface/no_cleared_transaction/</p>
+            <p class="test-description">Test getting the last cleared transaction when none exist</p>
+        </div>
+        <div class="test-content">
+            <div class="section">
+                <div class="section-title">Input File (input.ledger)</div>
+                <pre class="content"><span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">1</span>2024-01-01 Opening Balance
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">2</span>    Assets:Checking              $2000.00
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">3</span>    Equity:Opening Balances
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">4</span>
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">5</span>2024-01-02 ! Pending Transaction
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">6</span>    Expenses:Food                 $100.00
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">7</span>    Assets:Checking
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">8</span>
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">9</span>2024-01-03 Uncleared Transaction
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">10</span>    Expenses:Gas                   $50.00
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">11</span>    Assets:Checking
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">12</span></pre>
+            </div>
+
+
+            <div class="section">
+                <div class="section-title">Expected Transactions ( uncleared)</div>
+                <div class="expected-list">
+                    <div class="expected-item">
+                        <div class="transaction-header">
+                            <span class="line-num">Line :</span>
+                             
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="test-case">
+        <div class="test-header">
+            <h3 class="test-title">Posting_status<span class="account-badge">Assets:Checking</span></h3>
             <p class="test-name">test/data/reconcile-ledger-interface/posting_status/</p>
             <p class="test-description">Transactions with posting-level status markers</p>
         </div>
@@ -661,6 +721,32 @@
                         </div>
                     </div>
                 </div>
+            </div>
+        </div>
+    </div>
+    <div class="test-case">
+        <div class="test-header">
+            <h3 class="test-title">Zero_cleared_and_pending_balance<span class="account-badge">Assets:Checking</span></h3>
+            <p class="test-name">test/data/reconcile-ledger-interface/zero_cleared_and_pending_balance/</p>
+            <p class="test-description">Test cleared+pending balance when there are no cleared or pending postings (ledger prints no balance line at all in this case)</p>
+        </div>
+        <div class="test-content">
+            <div class="section">
+                <div class="section-title">Input File (input.ledger)</div>
+                <pre class="content"><span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">1</span>2024-01-01 Opening Balance
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">2</span>    Assets:Checking              $2000.00
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">3</span>    Equity:Opening Balances
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">4</span>
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">5</span>2024-01-02 Uncleared Transaction
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">6</span>    Expenses:Food                  $100.00
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">7</span>    Assets:Checking
+<span style="color: #999; display: inline-block; width: 25px; text-align: right; margin-right: 10px; user-select: none;">8</span></pre>
+            </div>
+
+
+            <div class="section">
+                <div class="section-title">Expected Cleared+Pending Balance</div>
+                <div class="balance-section">$0.00</div>
             </div>
         </div>
     </div>

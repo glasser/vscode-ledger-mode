@@ -225,7 +225,7 @@
         <h3>Overview</h3>
         <p>This page provides a comprehensive review of all data-driven test cases for the completion provider functionality. 
         Each test case includes the input ledger content, cursor position, expected completions, and configuration details.</p>
-        <p><strong>Total Test Cases:</strong> 22</p>
+        <p><strong>Total Test Cases:</strong> 28</p>
         <p><strong>Visual Indicators:</strong> The <span class="cursor">|</span> symbol shows exactly where the cursor is positioned when the completion is triggered.</p>
     </div>
     
@@ -235,7 +235,7 @@
     <div class="toc-category">
       <h3>Account Tests</h3>
       <ul>
-        <li><a href="#account-completion-hierarchical">account-completion-hierarchical</a> - Should provide hierarchical account completions</li><li><a href="#account-completion-mid-file">account-completion-mid-file</a> - Should provide account completions in middle of file</li><li><a href="#account-completion-partial-match">account-completion-partial-match</a> - Should filter accounts by partial match</li><li><a href="#account-completion-range">account-completion-range</a> - Should set range when completing account with existing text</li><li><a href="#account-completion-simple">account-completion-simple</a> - Should provide account completions after colon</li><li><a href="#account-completion-simple-spaces">account-completion-simple-spaces</a> - Simple test for account names with spaces</li><li><a href="#account-completion-virtual">account-completion-virtual</a> - Test virtual account completion with brackets</li>
+        <li><a href="#account-completion-hierarchical">account-completion-hierarchical</a> - Should provide hierarchical account completions</li><li><a href="#account-completion-mid-file">account-completion-mid-file</a> - Should provide account completions in middle of file</li><li><a href="#account-completion-partial-match">account-completion-partial-match</a> - Should filter accounts by partial match</li><li><a href="#account-completion-range">account-completion-range</a> - Should set range when completing account with existing text</li><li><a href="#account-completion-simple">account-completion-simple</a> - Should provide account completions after colon (equally used, so the most recently used comes first)</li><li><a href="#account-completion-simple-spaces">account-completion-simple-spaces</a> - Simple test for account names with spaces</li><li><a href="#account-completion-virtual">account-completion-virtual</a> - Test virtual account completion with brackets</li><li><a href="#account-ranking-prefix-then-recent">account-ranking-prefix-then-recent</a> - Accounts starting with what was typed come first, then the most used lately</li>
       </ul>
     </div>
   
@@ -263,14 +263,14 @@
     <div class="toc-category">
       <h3>No Tests</h3>
       <ul>
-        <li><a href="#no-account-completions-on-transaction-line">no-account-completions-on-transaction-line</a> - Should not provide account completions on non-indented lines</li><li><a href="#no-account-on-transaction">no-account-on-transaction</a> - Should not provide account completions on transaction date lines</li><li><a href="#no-completions-after-amount">no-completions-after-amount</a> - Should not provide completions when no account text matches regex</li><li><a href="#no-payee-completions-in-date">no-payee-completions-in-date</a> - Should not provide completions when cursor is before date prefix</li><li><a href="#no-payee-on-posting">no-payee-on-posting</a> - Should not provide payee completions on posting lines</li>
+        <li><a href="#no-account-completions-before-indent">no-account-completions-before-indent</a> - Should not provide account completions when the cursor sits before any of the line&#039;s leading whitespace</li><li><a href="#no-account-completions-double-space">no-account-completions-double-space</a> - Should not provide account completions once the cursor is past a double space (into the amount area, before any amount is typed)</li><li><a href="#no-account-completions-on-transaction-line">no-account-completions-on-transaction-line</a> - Should not provide account completions on non-indented lines</li><li><a href="#no-account-on-transaction">no-account-on-transaction</a> - Should not provide account completions on transaction date lines</li><li><a href="#no-completions-after-amount">no-completions-after-amount</a> - Should not provide completions when no account text matches regex</li><li><a href="#no-payee-completions-in-date">no-payee-completions-in-date</a> - Should not provide completions when cursor is before date prefix</li><li><a href="#no-payee-on-posting">no-payee-on-posting</a> - Should not provide payee completions on posting lines</li>
       </ul>
     </div>
   
     <div class="toc-category">
       <h3>Payee Tests</h3>
       <ul>
-        <li><a href="#payee-completion-basic">payee-completion-basic</a> - Should provide payee completions on transaction lines</li><li><a href="#payee-completion-effective-date">payee-completion-effective-date</a> - Should handle transaction with effective date</li><li><a href="#payee-completion-mid-file">payee-completion-mid-file</a> - Should provide payee completions in middle of file</li><li><a href="#payee-completion-range">payee-completion-range</a> - Should set range when completing payee with existing text</li><li><a href="#payee-completion-with-code">payee-completion-with-code</a> - Should handle transaction with code</li>
+        <li><a href="#payee-completion-basic">payee-completion-basic</a> - Should provide payee completions on transaction lines</li><li><a href="#payee-completion-effective-date">payee-completion-effective-date</a> - Should handle transaction with effective date</li><li><a href="#payee-completion-mid-file">payee-completion-mid-file</a> - Should provide payee completions in middle of file</li><li><a href="#payee-completion-range">payee-completion-range</a> - Should set range when completing payee with existing text</li><li><a href="#payee-completion-with-code">payee-completion-with-code</a> - Should handle transaction with code</li><li><a href="#payee-ranking-frequency-then-alphabetical">payee-ranking-frequency-then-alphabetical</a> - Among payees of the same age the most used comes first, and equals are alphabetical</li><li><a href="#payee-ranking-note-is-not-payee">payee-ranking-note-is-not-payee</a> - A note on the header does not make a separate payee</li><li><a href="#payee-ranking-recent-beats-frequent-old">payee-ranking-recent-beats-frequent-old</a> - A payee used lately ranks above one used more often long ago</li>
       </ul>
     </div>
   
@@ -489,7 +489,7 @@ completionType: account
         
     <div class="test-case" id="account-completion-simple">
       <h2>account-completion-simple</h2>
-      <p class="description">Should provide account completions after colon</p>
+      <p class="description">Should provide account completions after colon (equally used, so the most recently used comes first)</p>
       
       <div class="test-details">
         <p><strong>Cursor Position:</strong> Line 10, Column 11</p>
@@ -499,7 +499,7 @@ completionType: account
         
           <div class="expected-completions">
             <h4>Expected Completions:</h4>
-            <ul><li><strong>Assets:Bank:Checking</strong> (Module) - Account</li><li><strong>Assets:Bank:Savings</strong> (Module) - Account</li><li><strong>Assets:Cash</strong> (Module) - Account</li></ul>
+            <ul><li><strong>Assets:Bank:Savings</strong> (Module) - Account</li><li><strong>Assets:Bank:Checking</strong> (Module) - Account</li><li><strong>Assets:Cash</strong> (Module) - Account</li></ul>
           </div>
         
       </div>
@@ -522,14 +522,14 @@ completionType: account
         
         <div class="config-section">
           <h4>Configuration (config.yaml):</h4>
-          <pre class="yaml-content">description: Should provide account completions after colon
+          <pre class="yaml-content">description: Should provide account completions after colon (equally used, so the most recently used comes first)
 cursorLine: 10
 cursorColumn: 11
 expectedCompletions:
-  - label: Assets:Bank:Checking
+  - label: Assets:Bank:Savings
     kind: Module
     detail: Account
-  - label: Assets:Bank:Savings
+  - label: Assets:Bank:Checking
     kind: Module
     detail: Account
   - label: Assets:Cash
@@ -620,6 +620,72 @@ cursorLine: 5
 cursorColumn: 12
 expectedCompletions:
   - label: &quot;[Budget:Food]&quot;
+    kind: Module
+    detail: Account
+completionType: account
+</pre>
+        </div>
+      </div>
+    </div>
+  
+        
+    <div class="test-case" id="account-ranking-prefix-then-recent">
+      <h2>account-ranking-prefix-then-recent</h2>
+      <p class="description">Accounts starting with what was typed come first, then the most used lately</p>
+      
+      <div class="test-details">
+        <p><strong>Cursor Position:</strong> Line 21, Column 6</p>
+        <p><strong>Completion Type:</strong> account</p>
+        
+        
+        
+          <div class="expected-completions">
+            <h4>Expected Completions:</h4>
+            <ul><li><strong>Expenses:Household</strong> (Module) - Account</li><li><strong>Expenses:Dining</strong> (Module) - Account</li><li><strong>Assets:Flex</strong> (Module) - Account</li></ul>
+          </div>
+        
+      </div>
+      
+      <div class="test-content">
+        <div class="input-section">
+          <h4>Input Content (input.ledger):</h4>
+          <pre class="ledger-content"><span class="date">2010-03-01</span> Old
+    <span class="account">Expenses:Dining</span>    <span class="amount">$5.00</span>
+    <span class="account">Assets:Flex</span>
+
+<span class="date">2010-03-02</span> Old
+    <span class="account">Expenses:Dining</span>    <span class="amount">$5.00</span>
+    <span class="account">Assets:Flex</span>
+
+<span class="date">2010-03-03</span> Old
+    <span class="account">Expenses:Dining</span>    <span class="amount">$5.00</span>
+    <span class="account">Assets:Flex</span>
+
+<span class="date">2024-03-01</span> New
+    <span class="account">Expenses:Household</span>    <span class="amount">$20.00</span>
+    <span class="account">Assets:Flex</span>
+
+<span class="date">2024-03-02</span> New
+    <span class="account">Expenses:Household</span>    <span class="amount">$20.00</span>
+    <span class="account">Assets:Flex</span>
+
+<span class="date">2024-05-01</span> Next
+    <span class="account">Ex</span><span class="cursor">|</span></pre>
+        </div>
+        
+        <div class="config-section">
+          <h4>Configuration (config.yaml):</h4>
+          <pre class="yaml-content">description: Accounts starting with what was typed come first, then the most used lately
+cursorLine: 21
+cursorColumn: 6
+expectedCompletions:
+  - label: Expenses:Household
+    kind: Module
+    detail: Account
+  - label: Expenses:Dining
+    kind: Module
+    detail: Account
+  - label: Assets:Flex
     kind: Module
     detail: Account
 completionType: account
@@ -809,6 +875,76 @@ expectedCompletions:
     kind: Value
     detail: Payee
 completionType: payee
+</pre>
+        </div>
+      </div>
+    </div>
+  
+        
+    <div class="test-case" id="no-account-completions-before-indent">
+      <h2>no-account-completions-before-indent</h2>
+      <p class="description">Should not provide account completions when the cursor sits before any of the line&#039;s leading whitespace</p>
+      
+      <div class="test-details">
+        <p><strong>Cursor Position:</strong> Line 1, Column 0</p>
+        <p><strong>Completion Type:</strong> none</p>
+        <p><strong>Negative Assertions:</strong> No account completions expected</p>
+        
+        
+        
+      </div>
+      
+      <div class="test-content">
+        <div class="input-section">
+          <h4>Input Content (input.ledger):</h4>
+          <pre class="ledger-content"><span class="date">2024-01-15</span> Test Transaction
+<span class="cursor">|</span>    Expenses:Food                         <span class="amount">$10.00</span>
+    <span class="account">Assets:Checking</span></pre>
+        </div>
+        
+        <div class="config-section">
+          <h4>Configuration (config.yaml):</h4>
+          <pre class="yaml-content">description: Should not provide account completions when the cursor sits before any of the line&#039;s leading whitespace
+cursorLine: 1
+cursorColumn: 0
+expectedCompletions: []
+completionType: none
+noAccountCompletions: true
+</pre>
+        </div>
+      </div>
+    </div>
+  
+        
+    <div class="test-case" id="no-account-completions-double-space">
+      <h2>no-account-completions-double-space</h2>
+      <p class="description">Should not provide account completions once the cursor is past a double space (into the amount area, before any amount is typed)</p>
+      
+      <div class="test-details">
+        <p><strong>Cursor Position:</strong> Line 1, Column 19</p>
+        <p><strong>Completion Type:</strong> none</p>
+        <p><strong>Negative Assertions:</strong> No account completions expected</p>
+        
+        
+        
+      </div>
+      
+      <div class="test-content">
+        <div class="input-section">
+          <h4>Input Content (input.ledger):</h4>
+          <pre class="ledger-content"><span class="date">2024-01-15</span> Test Transaction
+    <span class="account">Expenses:Food</span>  <span class="cursor">|</span>
+    <span class="account">Assets:Checking</span></pre>
+        </div>
+        
+        <div class="config-section">
+          <h4>Configuration (config.yaml):</h4>
+          <pre class="yaml-content">description: Should not provide account completions once the cursor is past a double space (into the amount area, before any amount is typed)
+cursorLine: 1
+cursorColumn: 19
+expectedCompletions: []
+completionType: none
+noAccountCompletions: true
 </pre>
         </div>
       </div>
@@ -1233,6 +1369,176 @@ cursorLine: 4
 cursorColumn: 25
 expectedCompletions:
   - label: Previous Store
+    kind: Value
+    detail: Payee
+completionType: payee
+</pre>
+        </div>
+      </div>
+    </div>
+  
+        
+    <div class="test-case" id="payee-ranking-frequency-then-alphabetical">
+      <h2>payee-ranking-frequency-then-alphabetical</h2>
+      <p class="description">Among payees of the same age the most used comes first, and equals are alphabetical</p>
+      
+      <div class="test-details">
+        <p><strong>Cursor Position:</strong> Line 16, Column 14</p>
+        <p><strong>Completion Type:</strong> payee</p>
+        
+        
+        
+          <div class="expected-completions">
+            <h4>Expected Completions:</h4>
+            <ul><li><strong>Corner Shop</strong> (Value) - Payee</li><li><strong>Corner Bakery</strong> (Value) - Payee</li><li><strong>Corner Zoo</strong> (Value) - Payee</li></ul>
+          </div>
+        
+      </div>
+      
+      <div class="test-content">
+        <div class="input-section">
+          <h4>Input Content (input.ledger):</h4>
+          <pre class="ledger-content"><span class="date">2024-03-01</span> Corner Zoo
+    <span class="account">Expenses:Fun</span>    <span class="amount">$5.00</span>
+    <span class="account">Assets:Cash</span>
+
+<span class="date">2024-03-01</span> Corner Bakery
+    <span class="account">Expenses:Dining</span>    <span class="amount">$5.00</span>
+    <span class="account">Assets:Cash</span>
+
+<span class="date">2024-03-01</span> Corner Shop
+    <span class="account">Expenses:Household</span>    <span class="amount">$20.00</span>
+    <span class="account">Assets:Cash</span>
+
+<span class="date">2024-03-01</span> Corner Shop
+    <span class="account">Expenses:Household</span>    <span class="amount">$20.00</span>
+    <span class="account">Assets:Cash</span>
+
+<span class="date">2024-05-01</span> Cor<span class="cursor">|</span></pre>
+        </div>
+        
+        <div class="config-section">
+          <h4>Configuration (config.yaml):</h4>
+          <pre class="yaml-content">description: Among payees of the same age the most used comes first, and equals are alphabetical
+cursorLine: 16
+cursorColumn: 14
+expectedCompletions:
+  - label: Corner Shop
+    kind: Value
+    detail: Payee
+  - label: Corner Bakery
+    kind: Value
+    detail: Payee
+  - label: Corner Zoo
+    kind: Value
+    detail: Payee
+completionType: payee
+</pre>
+        </div>
+      </div>
+    </div>
+  
+        
+    <div class="test-case" id="payee-ranking-note-is-not-payee">
+      <h2>payee-ranking-note-is-not-payee</h2>
+      <p class="description">A note on the header does not make a separate payee</p>
+      
+      <div class="test-details">
+        <p><strong>Cursor Position:</strong> Line 8, Column 14</p>
+        <p><strong>Completion Type:</strong> payee</p>
+        
+        
+        
+          <div class="expected-completions">
+            <h4>Expected Completions:</h4>
+            <ul><li><strong>Corner Shop</strong> (Value) - Payee</li></ul>
+          </div>
+        
+      </div>
+      
+      <div class="test-content">
+        <div class="input-section">
+          <h4>Input Content (input.ledger):</h4>
+          <pre class="ledger-content"><span class="date">2024-03-01</span> Corner Shop  <span class="comment">; weekly</span>
+    <span class="account">Expenses:Household</span>    <span class="amount">$20.00</span>
+    <span class="account">Assets:Cash</span>
+
+<span class="date">2024-03-08</span> Corner Shop
+    <span class="account">Expenses:Household</span>    <span class="amount">$20.00</span>
+    <span class="account">Assets:Cash</span>
+
+<span class="date">2024-05-01</span> Cor<span class="cursor">|</span></pre>
+        </div>
+        
+        <div class="config-section">
+          <h4>Configuration (config.yaml):</h4>
+          <pre class="yaml-content">description: A note on the header does not make a separate payee
+cursorLine: 8
+cursorColumn: 14
+expectedCompletions:
+  - label: Corner Shop
+    kind: Value
+    detail: Payee
+completionType: payee
+</pre>
+        </div>
+      </div>
+    </div>
+  
+        
+    <div class="test-case" id="payee-ranking-recent-beats-frequent-old">
+      <h2>payee-ranking-recent-beats-frequent-old</h2>
+      <p class="description">A payee used lately ranks above one used more often long ago</p>
+      
+      <div class="test-details">
+        <p><strong>Cursor Position:</strong> Line 20, Column 14</p>
+        <p><strong>Completion Type:</strong> payee</p>
+        
+        
+        
+          <div class="expected-completions">
+            <h4>Expected Completions:</h4>
+            <ul><li><strong>Corner Shop</strong> (Value) - Payee</li><li><strong>Corner Bakery</strong> (Value) - Payee</li></ul>
+          </div>
+        
+      </div>
+      
+      <div class="test-content">
+        <div class="input-section">
+          <h4>Input Content (input.ledger):</h4>
+          <pre class="ledger-content"><span class="date">2010-03-01</span> Corner Bakery
+    <span class="account">Expenses:Dining</span>    <span class="amount">$5.00</span>
+    <span class="account">Assets:Cash</span>
+
+<span class="date">2010-03-08</span> Corner Bakery
+    <span class="account">Expenses:Dining</span>    <span class="amount">$5.00</span>
+    <span class="account">Assets:Cash</span>
+
+<span class="date">2010-03-15</span> Corner Bakery
+    <span class="account">Expenses:Dining</span>    <span class="amount">$5.00</span>
+    <span class="account">Assets:Cash</span>
+
+<span class="date">2024-03-01</span> Corner Shop
+    <span class="account">Expenses:Household</span>    <span class="amount">$20.00</span>
+    <span class="account">Assets:Cash</span>
+
+<span class="date">2024-04-01</span> Corner Shop
+    <span class="account">Expenses:Household</span>    <span class="amount">$20.00</span>
+    <span class="account">Assets:Cash</span>
+
+<span class="date">2024-05-01</span> Cor<span class="cursor">|</span></pre>
+        </div>
+        
+        <div class="config-section">
+          <h4>Configuration (config.yaml):</h4>
+          <pre class="yaml-content">description: A payee used lately ranks above one used more often long ago
+cursorLine: 20
+cursorColumn: 14
+expectedCompletions:
+  - label: Corner Shop
+    kind: Value
+    detail: Payee
+  - label: Corner Bakery
     kind: Value
     detail: Payee
 completionType: payee

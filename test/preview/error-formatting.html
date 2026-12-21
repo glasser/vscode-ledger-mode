@@ -151,7 +151,7 @@
             <li><strong>Context labels</strong>: "While parsing..." phrases in italic gray</li>
             <li><strong>Quoted blocks</strong>: Lines starting with ">" grouped with blue background and left border</li>
         </ul>
-        <p><strong>Test cases:</strong> 8</p>
+        <p><strong>Test cases:</strong> 9</p>
     </div>
 
 
@@ -193,7 +193,7 @@ Error: Invalid date: 202X-01-03</pre>
             </div>
             <div class="column after">
                 <div class="column-header">Expected Output (Styled)</div>
-                <pre class="content styled-content"><div class="error-details"><span class="context-label">While parsing file</span> <span class="file-link" onclick="goToLocation('/tmp/syntax_error.ledger', 9)" title="Click to open /tmp/syntax_error.ledger at line 9">&quot;syntax_error.ledger&quot;, line 9</span>:
+                <pre class="content styled-content"><div class="error-details"><span class="context-label">While parsing file</span> <span class="file-link" data-file="/tmp/syntax_error.ledger" data-line="9" title="Click to open /tmp/syntax_error.ledger at line 9">&quot;syntax_error.ledger&quot;, line 9</span>:
 <span class="context-label">While parsing transaction</span>:
 <span class="quoted-block">&gt; 202X-01-03 Bad Date
 </span><span class="error-message">Error: Invalid date: 202X-01-03</span></div></pre>
@@ -243,7 +243,7 @@ Error: Transaction does not balance</pre>
             </div>
             <div class="column after">
                 <div class="column-header">Expected Output (Styled)</div>
-                <pre class="content styled-content"><div class="error-details"><span class="context-label">While balancing transaction</span> from &quot;personal.ledger&quot;, lines <span class="file-link" onclick="goToLocation('/Users/glasser/Projects/Personal/personal-ledger/personal.ledger', 76982)" title="Click to open /Users/glasser/Projects/Personal/personal-ledger/personal.ledger at line 76982">76982</span>-<span class="file-link" onclick="goToLocation('/Users/glasser/Projects/Personal/personal-ledger/personal.ledger', 76984)" title="Click to open /Users/glasser/Projects/Personal/personal-ledger/personal.ledger at line 76984">76984</span>:
+                <pre class="content styled-content"><div class="error-details"><span class="context-label">While balancing transaction</span> from &quot;personal.ledger&quot;, lines <span class="file-link" data-file="/Users/glasser/Projects/Personal/personal-ledger/personal.ledger" data-line="76982" title="Click to open /Users/glasser/Projects/Personal/personal-ledger/personal.ledger at line 76982">76982</span>-<span class="file-link" data-file="/Users/glasser/Projects/Personal/personal-ledger/personal.ledger" data-line="76984" title="Click to open /Users/glasser/Projects/Personal/personal-ledger/personal.ledger at line 76984">76984</span>:
 <span class="quoted-block">&gt; 2025-05-02 Berkeley Bowl
 &gt;  Expenses:Personal:Groceries                  $91.14
 &gt;  * CC:Amazon Chase   -$5
@@ -257,10 +257,10 @@ Amount to balance against:
 
 
 <span class="error-message">Error: Transaction does not balance</span>
-<span class="context-label">While parsing file</span> <span class="file-link" onclick="goToLocation('/Users/glasser/Projects/Personal/personal-ledger/personal.ledger', 78004)" title="Click to open /Users/glasser/Projects/Personal/personal-ledger/personal.ledger at line 78004">&quot;personal.ledger&quot;, line 78004</span>:
+<span class="context-label">While parsing file</span> <span class="file-link" data-file="/Users/glasser/Projects/Personal/personal-ledger/personal.ledger" data-line="78004" title="Click to open /Users/glasser/Projects/Personal/personal-ledger/personal.ledger at line 78004">&quot;personal.ledger&quot;, line 78004</span>:
 
 
-<span class="context-label">While balancing transaction</span> from &quot;personal.ledger&quot;, lines <span class="file-link" onclick="goToLocation('/Users/glasser/Projects/Personal/personal-ledger/personal.ledger', 78002)" title="Click to open /Users/glasser/Projects/Personal/personal-ledger/personal.ledger at line 78002">78002</span>-<span class="file-link" onclick="goToLocation('/Users/glasser/Projects/Personal/personal-ledger/personal.ledger', 78004)" title="Click to open /Users/glasser/Projects/Personal/personal-ledger/personal.ledger at line 78004">78004</span>:
+<span class="context-label">While balancing transaction</span> from &quot;personal.ledger&quot;, lines <span class="file-link" data-file="/Users/glasser/Projects/Personal/personal-ledger/personal.ledger" data-line="78002" title="Click to open /Users/glasser/Projects/Personal/personal-ledger/personal.ledger at line 78002">78002</span>-<span class="file-link" data-file="/Users/glasser/Projects/Personal/personal-ledger/personal.ledger" data-line="78004" title="Click to open /Users/glasser/Projects/Personal/personal-ledger/personal.ledger at line 78004">78004</span>:
 <span class="quoted-block">&gt; 2025-07-05 Compound Gallery
 &gt;  Expenses:Personal:Art:Studio                   $250
 &gt;  Assets:SF Fire:Checking  -$5
@@ -339,7 +339,7 @@ Error: Amount required for posting</pre>
             </div>
             <div class="column after">
                 <div class="column-header">Expected Output (Styled)</div>
-                <pre class="content styled-content"><div class="error-details"><span class="context-label">While parsing file</span> <span class="file-link" onclick="goToLocation('/path/to/ledger.txt', 42)" title="Click to open /path/to/ledger.txt at line 42">&quot;ledger.txt&quot;, line 42</span>:
+                <pre class="content styled-content"><div class="error-details"><span class="context-label">While parsing file</span> <span class="file-link" data-file="/path/to/ledger.txt" data-line="42" title="Click to open /path/to/ledger.txt at line 42">&quot;ledger.txt&quot;, line 42</span>:
 <span class="quoted-block">&gt; 2024-01-15 * Grocery Shopping
 &gt;     Assets:Checking
 </span><span class="error-message">Error: Amount required for posting</span></div></pre>
@@ -398,8 +398,8 @@ Error: Transaction does not balance</pre>
             </div>
             <div class="column after">
                 <div class="column-header">Expected Output (Styled)</div>
-                <pre class="content styled-content"><div class="error-details"><span class="context-label">While parsing file</span> <span class="file-link" onclick="goToLocation('/tmp/unbalanced.ledger', 4)" title="Click to open /tmp/unbalanced.ledger at line 4">&quot;unbalanced.ledger&quot;, line 4</span>:
-<span class="context-label">While balancing transaction</span> from &quot;unbalanced.ledger&quot;, lines <span class="file-link" onclick="goToLocation('/tmp/unbalanced.ledger', 1)" title="Click to open /tmp/unbalanced.ledger at line 1">1</span>-<span class="file-link" onclick="goToLocation('/tmp/unbalanced.ledger', 4)" title="Click to open /tmp/unbalanced.ledger at line 4">4</span>:
+                <pre class="content styled-content"><div class="error-details"><span class="context-label">While parsing file</span> <span class="file-link" data-file="/tmp/unbalanced.ledger" data-line="4" title="Click to open /tmp/unbalanced.ledger at line 4">&quot;unbalanced.ledger&quot;, line 4</span>:
+<span class="context-label">While balancing transaction</span> from &quot;unbalanced.ledger&quot;, lines <span class="file-link" data-file="/tmp/unbalanced.ledger" data-line="1" title="Click to open /tmp/unbalanced.ledger at line 1">1</span>-<span class="file-link" data-file="/tmp/unbalanced.ledger" data-line="4" title="Click to open /tmp/unbalanced.ledger at line 4">4</span>:
 <span class="quoted-block">&gt; 2024-01-01 Test Transaction
 &gt;     Assets:Checking    $100.00
 &gt;     Expenses:Food       $50.00

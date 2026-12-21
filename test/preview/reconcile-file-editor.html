@@ -177,9 +177,45 @@
             <span class="target-indicator">Target posting lines</span> |
             <span class="changed-indicator">Changed lines</span>
         </div>
-        <p><strong>Test cases:</strong> 13</p>
+        <p><strong>Test cases:</strong> 26</p>
     </div>
 
+    <div class="test-case ">
+        <div class="test-header">
+            <h3 class="test-title">Adjacent_transactions_no_blank_line</h3>
+            <p class="test-name">test/data/reconcile-file-editor/adjacent_transactions_no_blank_line/</p>
+            <p class="test-description">A transaction&#x27;s postings end where the next transaction&#x27;s date header begins, with no blank line separator</p>
+        </div>
+        <div class="test-content">
+            <div class="params">
+                <div class="params-title">Test Parameters</div>
+                <div>posting_line_numbers: [3]</div>
+                <div>expected_current_status: ""</div>
+                <div>new_status: "!"</div>
+                <div>expected_result: true</div>
+            </div>
+            <div class="file-comparison">
+                <div class="file-column">
+                    <div class="column-header">Input (input.ledger)</div>
+                    <pre class="content"><span class="line-number">1</span>2024-01-01 First Transaction
+<span class="line-number">2</span>    Expenses:Food                         $30.00
+<span class="target-line"><span class="line-number">3</span>    Assets:Checking</span>
+<span class="line-number">4</span>2024-01-02 Second Transaction
+<span class="line-number">5</span>    Expenses:Gas                          $40.00
+<span class="line-number">6</span>    Assets:Checking</pre>
+                </div>
+                <div class="file-column">
+                    <div class="column-header">Expected (expected.ledger)</div>
+                    <pre class="content"><span class="line-number">1</span>2024-01-01 First Transaction
+<span class="line-number">2</span>    Expenses:Food                         $30.00
+<span class="changed-line"><span class="line-number">3</span>    ! Assets:Checking</span>
+<span class="line-number">4</span>2024-01-02 Second Transaction
+<span class="line-number">5</span>    Expenses:Gas                          $40.00
+<span class="line-number">6</span>    Assets:Checking</pre>
+                </div>
+            </div>
+        </div>
+    </div>
     <div class="test-case ">
         <div class="test-header">
             <h3 class="test-title">All_pending_to_cleared</h3>
@@ -215,13 +251,145 @@
 <span class="changed-line"><span class="line-number">2</span>    ! Expenses:Food                 $30.00</span>
 <span class="changed-line"><span class="line-number">3</span>    * Assets:Checking</span>
 <span class="line-number">4</span>
-<span class="changed-line"><span class="line-number">5</span>2024-01-02 Second Transaction</span>
+<span class="changed-line"><span class="line-number">5</span>2024-01-02 Second Transaction  </span>
 <span class="changed-line"><span class="line-number">6</span>    ! Expenses:Gas                  $40.00</span>
 <span class="changed-line"><span class="line-number">7</span>    * Assets:Checking</span>
 <span class="line-number">8</span>
 <span class="line-number">9</span>2024-01-03 Third Transaction
 <span class="line-number">10</span>    ! Expenses:Utilities          $50.00
 <span class="changed-line"><span class="line-number">11</span>    * Assets:Checking</span></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="test-case ">
+        <div class="test-header">
+            <h3 class="test-title">Comment_line_does_not_block_header_marker</h3>
+            <p class="test-name">test/data/reconcile-file-editor/comment_line_does_not_block_header_marker/</p>
+            <p class="test-description">A comment line does not stop the marker moving to the header</p>
+        </div>
+        <div class="test-content">
+            <div class="params">
+                <div class="params-title">Test Parameters</div>
+                <div>posting_line_numbers: [4]</div>
+                <div>expected_current_status: ""</div>
+                <div>new_status: "!"</div>
+                <div>expected_result: true</div>
+            </div>
+            <div class="file-comparison">
+                <div class="file-column">
+                    <div class="column-header">Input (input.ledger)</div>
+                    <pre class="content"><span class="line-number">1</span>2024-03-05 Market
+<span class="line-number">2</span>    ; split with a friend
+<span class="line-number">3</span>    ! Expenses:Groceries           $80.00
+<span class="target-line"><span class="line-number">4</span>    Assets:Checking</span>
+<span class="line-number">5</span></pre>
+                </div>
+                <div class="file-column">
+                    <div class="column-header">Expected (expected.ledger)</div>
+                    <pre class="content"><span class="changed-line"><span class="line-number">1</span>2024-03-05 ! Market</span>
+<span class="line-number">2</span>    ; split with a friend
+<span class="changed-line"><span class="line-number">3</span>    Expenses:Groceries           $80.00</span>
+<span class="target-line"><span class="line-number">4</span>    Assets:Checking</span>
+<span class="line-number">5</span></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="test-case ">
+        <div class="test-header">
+            <h3 class="test-title">Comment_line_in_transaction</h3>
+            <p class="test-name">test/data/reconcile-file-editor/comment_line_in_transaction/</p>
+            <p class="test-description">Comment lines inside a transaction are never given a status</p>
+        </div>
+        <div class="test-content">
+            <div class="params">
+                <div class="params-title">Test Parameters</div>
+                <div>posting_line_numbers: [4]</div>
+                <div>expected_current_status: "*"</div>
+                <div>new_status: ""</div>
+                <div>expected_result: true</div>
+            </div>
+            <div class="file-comparison">
+                <div class="file-column">
+                    <div class="column-header">Input (input.ledger)</div>
+                    <pre class="content"><span class="line-number">1</span>2024-03-05 * Market
+<span class="line-number">2</span>    ; split with a friend
+<span class="line-number">3</span>    Expenses:Groceries           $80.00
+<span class="target-line"><span class="line-number">4</span>    Assets:Checking</span>
+<span class="line-number">5</span></pre>
+                </div>
+                <div class="file-column">
+                    <div class="column-header">Expected (expected.ledger)</div>
+                    <pre class="content"><span class="changed-line"><span class="line-number">1</span>2024-03-05 Market</span>
+<span class="line-number">2</span>    ; split with a friend
+<span class="changed-line"><span class="line-number">3</span>    * Expenses:Groceries           $80.00</span>
+<span class="target-line"><span class="line-number">4</span>    Assets:Checking</span>
+<span class="line-number">5</span></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="test-case ">
+        <div class="test-header">
+            <h3 class="test-title">Effective_date_all_postings</h3>
+            <p class="test-name">test/data/reconcile-file-editor/effective_date_all_postings/</p>
+            <p class="test-description">A header marker goes after an effective date</p>
+        </div>
+        <div class="test-content">
+            <div class="params">
+                <div class="params-title">Test Parameters</div>
+                <div>posting_line_numbers: [2, 3]</div>
+                <div>expected_current_status: ""</div>
+                <div>new_status: "!"</div>
+                <div>expected_result: true</div>
+            </div>
+            <div class="file-comparison">
+                <div class="file-column">
+                    <div class="column-header">Input (input.ledger)</div>
+                    <pre class="content"><span class="line-number">1</span>2024-03-05=2024-03-09 Market
+<span class="target-line"><span class="line-number">2</span>    Expenses:Groceries           $80.00</span>
+<span class="target-line"><span class="line-number">3</span>    Assets:Checking</span>
+<span class="line-number">4</span></pre>
+                </div>
+                <div class="file-column">
+                    <div class="column-header">Expected (expected.ledger)</div>
+                    <pre class="content"><span class="changed-line"><span class="line-number">1</span>2024-03-05=2024-03-09 ! Market</span>
+<span class="target-line"><span class="line-number">2</span>    Expenses:Groceries           $80.00</span>
+<span class="target-line"><span class="line-number">3</span>    Assets:Checking</span>
+<span class="line-number">4</span></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="test-case ">
+        <div class="test-header">
+            <h3 class="test-title">Effective_date_one_posting</h3>
+            <p class="test-name">test/data/reconcile-file-editor/effective_date_one_posting/</p>
+            <p class="test-description">Removing a header marker keeps an effective date intact</p>
+        </div>
+        <div class="test-content">
+            <div class="params">
+                <div class="params-title">Test Parameters</div>
+                <div>posting_line_numbers: [3]</div>
+                <div>expected_current_status: "*"</div>
+                <div>new_status: ""</div>
+                <div>expected_result: true</div>
+            </div>
+            <div class="file-comparison">
+                <div class="file-column">
+                    <div class="column-header">Input (input.ledger)</div>
+                    <pre class="content"><span class="line-number">1</span>2024-03-05=2024-03-09 * Market
+<span class="line-number">2</span>    Expenses:Groceries           $80.00
+<span class="target-line"><span class="line-number">3</span>    Assets:Checking</span>
+<span class="line-number">4</span></pre>
+                </div>
+                <div class="file-column">
+                    <div class="column-header">Expected (expected.ledger)</div>
+                    <pre class="content"><span class="changed-line"><span class="line-number">1</span>2024-03-05=2024-03-09 Market</span>
+<span class="changed-line"><span class="line-number">2</span>    * Expenses:Groceries           $80.00</span>
+<span class="target-line"><span class="line-number">3</span>    Assets:Checking</span>
+<span class="line-number">4</span></pre>
                 </div>
             </div>
         </div>
@@ -354,6 +522,39 @@
     </div>
     <div class="test-case failure-case">
         <div class="test-header">
+            <h3 class="test-title">One_failure_writes_nothing<span class="failure-badge">Expected Failure</span></h3>
+            <p class="test-name">test/data/reconcile-file-editor/one_failure_writes_nothing/</p>
+            <p class="test-description">If any transaction cannot be updated, none are</p>
+        </div>
+        <div class="test-content">
+            <div class="params">
+                <div class="params-title">Test Parameters</div>
+                <div>posting_line_numbers: [3, 7]</div>
+                <div>expected_current_status: ""</div>
+                <div>new_status: "!"</div>
+                <div>expected_result: false</div>
+            </div>
+            <div class="file-comparison">
+                <div class="file-column">
+                    <div class="column-header">Input (input.ledger)</div>
+                    <pre class="content"><span class="line-number">1</span>2024-03-05 Market
+<span class="line-number">2</span>    Expenses:Groceries           $80.00
+<span class="target-line"><span class="line-number">3</span>    Assets:Checking</span>
+<span class="line-number">4</span>
+<span class="line-number">5</span>2024-03-06=soon Bakery
+<span class="line-number">6</span>    Expenses:Dining              $5.00
+<span class="target-line"><span class="line-number">7</span>    Assets:Checking</span>
+<span class="line-number">8</span></pre>
+                </div>
+                <div class="file-column">
+                    <div class="column-header">Expected (expected.ledger)</div>
+                    <pre class="content">(no expected output)</pre>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="test-case failure-case">
+        <div class="test-header">
             <h3 class="test-title">One_posting_wrong_status<span class="failure-badge">Expected Failure</span></h3>
             <p class="test-name">test/data/reconcile-file-editor/one_posting_wrong_status/</p>
             <p class="test-description">Fail when one posting has wrong status but others are correct</p>
@@ -373,6 +574,60 @@
 <span class="target-line"><span class="line-number">2</span>    * Expenses:Food                 $30.00</span>
 <span class="target-line"><span class="line-number">3</span>    Expenses:Gas                  $20.00</span>
 <span class="target-line"><span class="line-number">4</span>    Assets:Checking              $-50.00</span></pre>
+                </div>
+                <div class="file-column">
+                    <div class="column-header">Expected (expected.ledger)</div>
+                    <pre class="content">(no expected output)</pre>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="test-case failure-case">
+        <div class="test-header">
+            <h3 class="test-title">Orphan_posting_after_blank_line<span class="failure-badge">Expected Failure</span></h3>
+            <p class="test-name">test/data/reconcile-file-editor/orphan_posting_after_blank_line/</p>
+            <p class="test-description">Fail when a posting&#x27;s backward search for a transaction header hits a blank line first</p>
+        </div>
+        <div class="test-content">
+            <div class="params">
+                <div class="params-title">Test Parameters</div>
+                <div>posting_line_numbers: [2]</div>
+                <div>expected_current_status: ""</div>
+                <div>new_status: "!"</div>
+                <div>expected_result: false</div>
+            </div>
+            <div class="file-comparison">
+                <div class="file-column">
+                    <div class="column-header">Input (input.ledger)</div>
+                    <pre class="content"><span class="line-number">1</span>
+<span class="target-line"><span class="line-number">2</span>    Assets:Checking                       $10.00</span></pre>
+                </div>
+                <div class="file-column">
+                    <div class="column-header">Expected (expected.ledger)</div>
+                    <pre class="content">(no expected output)</pre>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="test-case failure-case">
+        <div class="test-header">
+            <h3 class="test-title">Orphan_posting_no_header<span class="failure-badge">Expected Failure</span></h3>
+            <p class="test-name">test/data/reconcile-file-editor/orphan_posting_no_header/</p>
+            <p class="test-description">Fail when a posting has no transaction header anywhere above it (search exhausts the file)</p>
+        </div>
+        <div class="test-content">
+            <div class="params">
+                <div class="params-title">Test Parameters</div>
+                <div>posting_line_numbers: [2]</div>
+                <div>expected_current_status: ""</div>
+                <div>new_status: "!"</div>
+                <div>expected_result: false</div>
+            </div>
+            <div class="file-comparison">
+                <div class="file-column">
+                    <div class="column-header">Input (input.ledger)</div>
+                    <pre class="content"><span class="line-number">1</span>    Posting A                             $10.00
+<span class="target-line"><span class="line-number">2</span>    Posting B                             $20.00</span></pre>
                 </div>
                 <div class="file-column">
                     <div class="column-header">Expected (expected.ledger)</div>
@@ -536,6 +791,68 @@
     </div>
     <div class="test-case ">
         <div class="test-header">
+            <h3 class="test-title">Slash_dates</h3>
+            <p class="test-name">test/data/reconcile-file-editor/slash_dates/</p>
+            <p class="test-description">Dates written with slashes</p>
+        </div>
+        <div class="test-content">
+            <div class="params">
+                <div class="params-title">Test Parameters</div>
+                <div>posting_line_numbers: [2, 3]</div>
+                <div>expected_current_status: ""</div>
+                <div>new_status: "!"</div>
+                <div>expected_result: true</div>
+            </div>
+            <div class="file-comparison">
+                <div class="file-column">
+                    <div class="column-header">Input (input.ledger)</div>
+                    <pre class="content"><span class="line-number">1</span>2024/03/05 Market
+<span class="target-line"><span class="line-number">2</span>    Expenses:Groceries           $80.00</span>
+<span class="target-line"><span class="line-number">3</span>    Assets:Checking</span>
+<span class="line-number">4</span></pre>
+                </div>
+                <div class="file-column">
+                    <div class="column-header">Expected (expected.ledger)</div>
+                    <pre class="content"><span class="changed-line"><span class="line-number">1</span>2024/03/05 ! Market</span>
+<span class="target-line"><span class="line-number">2</span>    Expenses:Groceries           $80.00</span>
+<span class="target-line"><span class="line-number">3</span>    Assets:Checking</span>
+<span class="line-number">4</span></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="test-case ">
+        <div class="test-header">
+            <h3 class="test-title">Tab_indented_posting</h3>
+            <p class="test-name">test/data/reconcile-file-editor/tab_indented_posting/</p>
+            <p class="test-description">A posting line indented with a tab character (rather than spaces) is still recognized as valid</p>
+        </div>
+        <div class="test-content">
+            <div class="params">
+                <div class="params-title">Test Parameters</div>
+                <div>posting_line_numbers: [3]</div>
+                <div>expected_current_status: ""</div>
+                <div>new_status: "!"</div>
+                <div>expected_result: true</div>
+            </div>
+            <div class="file-comparison">
+                <div class="file-column">
+                    <div class="column-header">Input (input.ledger)</div>
+                    <pre class="content"><span class="line-number">1</span>2024-01-01 Tab Indented Transaction
+<span class="line-number">2</span>	Expenses:Food                         $30.00
+<span class="target-line"><span class="line-number">3</span>	Assets:Checking</span></pre>
+                </div>
+                <div class="file-column">
+                    <div class="column-header">Expected (expected.ledger)</div>
+                    <pre class="content"><span class="line-number">1</span>2024-01-01 Tab Indented Transaction
+<span class="line-number">2</span>	Expenses:Food                         $30.00
+<span class="changed-line"><span class="line-number">3</span>	! Assets:Checking</span></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="test-case ">
+        <div class="test-header">
             <h3 class="test-title">Toggle_pending_to_uncleared</h3>
             <p class="test-name">test/data/reconcile-file-editor/toggle_pending_to_uncleared/</p>
             <p class="test-description">Toggle a pending posting back to uncleared</p>
@@ -606,6 +923,99 @@
 <span class="line-number">5</span>2024-01-05 Grocery Store
 <span class="line-number">6</span>    Expenses:Food                 $50.00
 <span class="changed-line"><span class="line-number">7</span>    ! Assets:Checking</span></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="test-case ">
+        <div class="test-header">
+            <h3 class="test-title">Trailing_top_level_comment</h3>
+            <p class="test-name">test/data/reconcile-file-editor/trailing_top_level_comment/</p>
+            <p class="test-description">A transaction&#x27;s postings end at a non-indented, non-date, non-blank line (e.g. a top-level comment) with no blank line separator</p>
+        </div>
+        <div class="test-content">
+            <div class="params">
+                <div class="params-title">Test Parameters</div>
+                <div>posting_line_numbers: [3]</div>
+                <div>expected_current_status: ""</div>
+                <div>new_status: "!"</div>
+                <div>expected_result: true</div>
+            </div>
+            <div class="file-comparison">
+                <div class="file-column">
+                    <div class="column-header">Input (input.ledger)</div>
+                    <pre class="content"><span class="line-number">1</span>2024-01-01 Transaction With Trailing Comment
+<span class="line-number">2</span>    Expenses:Food                         $30.00
+<span class="target-line"><span class="line-number">3</span>    Assets:Checking</span>
+<span class="line-number">4</span>; A top-level comment, not indented</pre>
+                </div>
+                <div class="file-column">
+                    <div class="column-header">Expected (expected.ledger)</div>
+                    <pre class="content"><span class="line-number">1</span>2024-01-01 Transaction With Trailing Comment
+<span class="line-number">2</span>    Expenses:Food                         $30.00
+<span class="changed-line"><span class="line-number">3</span>    ! Assets:Checking</span>
+<span class="line-number">4</span>; A top-level comment, not indented</pre>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="test-case failure-case">
+        <div class="test-header">
+            <h3 class="test-title">Unreadable_header<span class="failure-badge">Expected Failure</span></h3>
+            <p class="test-name">test/data/reconcile-file-editor/unreadable_header/</p>
+            <p class="test-description">A header that cannot be fully read is left alone</p>
+        </div>
+        <div class="test-content">
+            <div class="params">
+                <div class="params-title">Test Parameters</div>
+                <div>posting_line_numbers: [3]</div>
+                <div>expected_current_status: ""</div>
+                <div>new_status: "!"</div>
+                <div>expected_result: false</div>
+            </div>
+            <div class="file-comparison">
+                <div class="file-column">
+                    <div class="column-header">Input (input.ledger)</div>
+                    <pre class="content"><span class="line-number">1</span>2024-03-05=soon Market
+<span class="line-number">2</span>    Expenses:Groceries           $80.00
+<span class="target-line"><span class="line-number">3</span>    Assets:Checking</span>
+<span class="line-number">4</span></pre>
+                </div>
+                <div class="file-column">
+                    <div class="column-header">Expected (expected.ledger)</div>
+                    <pre class="content">(no expected output)</pre>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="test-case ">
+        <div class="test-header">
+            <h3 class="test-title">Windows_line_endings</h3>
+            <p class="test-name">test/data/reconcile-file-editor/windows_line_endings/</p>
+            <p class="test-description">Windows line endings are kept on every line</p>
+        </div>
+        <div class="test-content">
+            <div class="params">
+                <div class="params-title">Test Parameters</div>
+                <div>posting_line_numbers: [3]</div>
+                <div>expected_current_status: "*"</div>
+                <div>new_status: ""</div>
+                <div>expected_result: true</div>
+            </div>
+            <div class="file-comparison">
+                <div class="file-column">
+                    <div class="column-header">Input (input.ledger)</div>
+                    <pre class="content"><span class="line-number">1</span>2024-03-05 * Market
+<span class="line-number">2</span>    Expenses:Groceries           $80.00
+<span class="target-line"><span class="line-number">3</span>    Assets:Checking</span>
+<span class="line-number">4</span></pre>
+                </div>
+                <div class="file-column">
+                    <div class="column-header">Expected (expected.ledger)</div>
+                    <pre class="content"><span class="changed-line"><span class="line-number">1</span>2024-03-05 Market</span>
+<span class="changed-line"><span class="line-number">2</span>    * Expenses:Groceries           $80.00</span>
+<span class="target-line"><span class="line-number">3</span>    Assets:Checking</span>
+<span class="line-number">4</span></pre>
                 </div>
             </div>
         </div>

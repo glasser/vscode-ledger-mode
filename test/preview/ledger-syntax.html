@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Ledger Syntax</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; line-height: 1.4; background-color: #ffffff; color: #333333; }
+        h1 { color: #333; border-bottom: 2px solid #0066cc; padding-bottom: 10px; }
+        .summary { background-color: #e8f4f8; padding: 15px; border-radius: 6px; margin-bottom: 30px; border-left: 4px solid #0066cc; }
+        .test-case { margin-bottom: 40px; border: 1px solid #ddd; border-radius: 8px; overflow: hidden; }
+        h2 { background-color: #f5f5f5; padding: 15px; margin: 0; border-bottom: 1px solid #ddd; }
+        .description { padding: 15px; margin: 0; background-color: #e8f4f8; border-bottom: 1px solid #ddd; }
+        .test-row { display: flex; }
+        .test-input, .test-output { flex: 1; padding: 15px; min-width: 0; }
+        .test-input { background-color: #fafafa; border-right: 1px solid #ddd; }
+        .test-output { background-color: #f0f8f0; }
+        h3 { font-weight: bold; margin: 0 0 10px 0; color: #666; font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px; }
+        pre { background-color: #f8f8f8; padding: 12px; border-radius: 4px; border: 1px solid #e0e0e0; font-family: 'Courier New', monospace; font-size: 13px; line-height: 1.4; margin: 0; overflow-x: auto; }
+        code { font-family: inherit; }
+        table { border-collapse: collapse; width: 100%; }
+        td, th { border-top: 1px solid #ddd; padding: 8px 15px; text-align: left; vertical-align: top; }
+        th { background-color: #fafafa; color: #666; font-size: 13px; }
+    </style>
+</head>
+<body>
+    <h1>Ledger Syntax</h1>
+    <div class="summary">
+        <p>How lines of a ledger file are read: headers, postings, where transactions start and end, and how status markers are set. Each file of cases exercises one function; the rules follow what the ledger CLI itself does.</p>
+        <p><strong>Test cases:</strong> 5</p>
+    </div>
+    <div class="test-case">
+        <h2>headers</h2>
+        <table>
+            <tr><th>Case</th><th>Input</th><th>Expected</th></tr>
+            <tr>
+                <td>plain header</td>
+                <td><pre><code>2024-01-15 Grocery Store</code></pre></td>
+                <td><pre><code>{
+  &quot;date&quot;: &quot;2024-01-15&quot;,
+  &quot;status&quot;: &quot;&quot;,
+  &quot;payee&quot;: &quot;Grocery Store&quot;,
+  &quot;payeeStart&quot;: 11,
+  &quot;payeeEnd&quot;: 24
+}</code></pre></td>
+            </tr>
+            <tr>
+                <td>slash date</td>
+                <td><pre><code>2024/01/15 Grocery Store</code></pre></td>
+                <td><pre><code>{
+  &quot;date&quot;: &quot;2024/01/15&quot;,
+  &quot;status&quot;: &quot;&quot;,
+  &quot;payee&quot;: &quot;Grocery Store&quot;
+}</code></pre></td>
+            </tr>
+            <tr>
+                <td>cleared</td>
+                <td><pre><code>2024-01-15 * Grocery Store</code></pre></td>
+                <td><pre><code>{
+  &quot;date&quot;: &quot;2024-01-15&quot;,
+  &quot;status&quot;: &quot;*&quot;,
+  &quot;payee&quot;: &quot;Grocery Store&quot;,
+  &quot;payeeStart&quot;: 13
+}</code></pre></td>
+            </tr>
+            <tr>
+                <td>pending, marker touching the payee</td>
+                <td><pre><code>2024-01-15 !Grocery Store</code></pre></td>
+                <td><pre><code>{
+  &quot;date&quot;: &quot;2024-01-15&quot;,
+  &quot;status&quot;: &quot;!&quot;,
+  &quot;payee&quot;: &quot;Grocery Store&quot;,
+  &quot;payeeStart&quot;: 12
+}</code></pre></td>
+            </tr>
+            <tr>
+                <td>effective date, status and code</td>
+                <td><pre><code>2024-01-16=2024-01-20 ! (CHECK001) Rent Payment</code></pre></td>
+                <td><pre><code>{
+  &quot;date&quot;: &quot;2024-01-16&quot;,
+  &quot;effectiveDate&quot;: &quot;2024-01-20&quot;,
+  &quot;status&quot;: &quot;!&quot;,
+  &quot;code&quot;: &quot;CHECK001&quot;,
+  &quot;payee&quot;: &quot;Rent Payment&quot;,
+  &quot;dates&quot;: &quot;2024-01-16=2024-01-20&quot;
+}</code></pre></td>
+            </tr>
+            <tr>
+                <td>code without status</td>
+                <td><pre><code>2024-01-15 (42) Grocery Store</code></pre></td>
+                <td><pre><code>{
+  &quot;status&quot;: &quot;&quot;,
+  &quot;code&quot;: &quot;42&quot;,
+  &quot;payee&quot;: &quot;Grocery Store&quot;
+}</code></pre></td>
+            </tr>
+            <tr>
+                <td>note after two spaces</td>
+                <td><pre><code>2024-01-15 Rent  ; RECUR:1m</code></pre></td>
+                <td><pre><code>{
+  &quot;payee&quot;: &quot;Rent&quot;,
+  &quot;comment&quot;: &quot;; RECUR:1m&quot;,
+  &quot;payeeStart&quot;: 11,
+  &quot;payeeEnd&quot;: 15
+}</code></pre></td>
+            </tr>
+            <tr>
+                <td>note after a tab</td>
+                <td><pre><code>2024-01-15 Rent	; paid late</code></pre></td>
+                <td><pre><code>{
+  &quot;payee&quot;: &quot;Rent&quot;,
+  &quot;comment&quot;: &quot;; paid late&quot;
+}</code></pre></td>
+            </tr>
+            <tr>
+                <td>a semicolon after one space is part of the payee</td>
+                <td><pre><code>2024-01-15 Rent ; not a note</code></pre></td>
+                <td><pre><code>{
+  &quot;payee&quot;: &quot;Rent ; not a note&quot;
+}</code></pre></td>
+            </tr>
+            <tr>
+                <td>a semicolon with no space is part of the payee</td>
+                <td><pre><code>2024-01-15 Rent;still payee</code></pre></td>
+                <td><pre><code>{
+  &quot;payee&quot;: &quot;Rent;still payee&quot;
+}</code></pre></td>
+            </tr>
+            <tr>
+                <td>two spaces inside a payee without a semicolon stay in the payee</td>
+                <td><pre><code>2024-01-15 Corner  Shop</code></pre></td>
+                <td><pre><code>{
+  &quot;payee&quot;: &quot;Corner  Shop&quot;
+}</code></pre></td>
+            </tr>
+            <tr>
+                <td>the note starts at the first separated semicolon</td>
+                <td><pre><code>2024-01-15 Corner  Shop  ; one  ; two</code></pre></td>
+                <td><pre><code>{
+  &quot;payee&quot;: &quot;Corner  Shop&quot;,
+  &quot;comment&quot;: &quot;; one  ; two&quot;
+}</code></pre></td>
+            </tr>
+            <tr>
+                <td>bare date</td>
+                <td><pre><code>2024-01-15</code></pre></td>
+                <td><pre><code>{
+  &quot;date&quot;: &quot;2024-01-15&quot;,
+  &quot;status&quot;: &quot;&quot;,
+  &quot;payee&quot;: &quot;&quot;,
+  &quot;payeeStart&quot;: 10,
+  &quot;payeeEnd&quot;: 10
+}</code></pre></td>
+            </tr>
+            <tr>
+                <td>Windows line ending is kept out of the payee</td>
+                <td><pre><code>2024-01-15 * Grocery Store</code></pre></td>
+                <td><pre><code>{
+  &quot;status&quot;: &quot;*&quot;,
+  &quot;payee&quot;: &quot;Grocery Store&quot;
+}</code></pre></td>
+            </tr>
+            <tr>
+                <td>not a date</td>
+                <td><pre><code>Invalid line</code></pre></td>
+                <td><pre><code>null</code></pre></td>
+            </tr>
+            <tr>
+                <td>indented line</td>
+                <td><pre><code>    Expenses:Food    $100.00</code></pre></td>
+                <td><pre><code>null</code></pre></td>
+            </tr>
+            <tr>
+                <td>comment</td>
+                <td><pre><code>; This is a comment</code></pre></td>
+                <td><pre><code>null</code></pre></td>
+            </tr>
+            <tr>
+                <td>empty line</td>
+                <td><pre><code></code></pre></td>
+                <td><pre><code>null</code></pre></td>
+            </tr>
+            <tr>
+                <td>two-digit year</td>
+                <td><pre><code>24-01-15 Test</code></pre></td>
+                <td><pre><code>null</code></pre></td>
+            </tr>
+            <tr>
+                <td>single-digit month and day</td>
+                <td><pre><code>2024-1-5 Test</code></pre></td>
+                <td><pre><code>null</code></pre></td>
+            </tr>
+            <tr>
+                <td>text touching the date</td>
+                <td><pre><code>2024-01-15x Test</code></pre></td>
+                <td><pre><code>null</code></pre></td>
+            </tr>
+            <tr>
+                <td>malformed effective date</td>
+                <td><pre><code>2024-01-15=soon Test</code></pre></td>
+                <td><pre><code>null</code></pre></td>
+            </tr>
+        </table>
+    </div>
+    <div class="test-case">
+        <h2>postings</h2>
+        <table>
+            <tr><th>Case</th><th>Input</th><th>Expected</th></tr>
+            <tr>
+                <td>account and amount</td>
+                <td><pre><code>    Expenses:Food    $25.00</code></pre></td>
+                <td><pre><code>{
+  &quot;indent&quot;: &quot;    &quot;,
+  &quot;status&quot;: &quot;&quot;,
+  &quot;account&quot;: &quot;Expenses:Food&quot;,
+  &quot;amount&quot;: &quot;$25.00&quot;,
+  &quot;rest&quot;: &quot;Expenses:Food    $25.00&quot;
+}</code></pre></td>
+            </tr>
+            <tr>
+                <td>account only</td>
+                <td><pre><code> Assets:Checking</code></pre></td>
+                <td><pre><code>{
+  &quot;indent&quot;: &quot; &quot;,
+  &quot;status&quot;: &quot;&quot;,
+  &quot;account&quot;: &quot;Assets:Checking&quot;
+}</code></pre></td>
+            </tr>
+            <tr>
+                <td>cleared</td>
+                <td><pre><code>    * Expenses:Food    $25.00</code></pre></td>
+                <td><pre><code>{
+  &quot;indent&quot;: &quot;    &quot;,
+  &quot;status&quot;: &quot;*&quot;,
+  &quot;account&quot;: &quot;Expenses:Food&quot;,
+  &quot;amount&quot;: &quot;$25.00&quot;,
+  &quot;rest&quot;: &quot;Expenses:Food    $25.00&quot;
+}</code></pre></td>
+            </tr>
+            <tr>
+                <td>pending, marker touching the account</td>
+                <td><pre><code> !Expenses:Food  $25.00</code></pre></td>
+                <td><pre><code>{
+  &quot;status&quot;: &quot;!&quot;,
+  &quot;account&quot;: &quot;Expenses:Food&quot;,
+  &quot;amount&quot;: &quot;$25.00&quot;
+}</code></pre></td>
+            </tr>
+            <tr>
+                <td>account names may contain single spaces</td>
+                <td><pre><code> Expenses:Eating Out  $25.00</code></pre></td>
+                <td><pre><code>{
+  &quot;account&quot;: &quot;Expenses:Eating Out&quot;,
+  &quot;amount&quot;: &quot;$25.00&quot;
+}</code></pre></td>
+            </tr>
+            <tr>
+                <td>a tab separates account from amount</td>
+                <td><pre><code> Assets:Cash	$5</code></pre></td>
+                <td><pre><code>{
+  &quot;account&quot;: &quot;Assets:Cash&quot;,
+  &quot;amount&quot;: &quot;$5&quot;
+}</code></pre></td>
+            </tr>
+            <tr>
+                <td>tab indentation</td>
+                <td><pre><code>	Assets:Cash  $5</code></pre></td>
+                <td><pre><code>{
+  &quot;indent&quot;: &quot;\t&quot;,
+  &quot;account&quot;: &quot;Assets:Cash&quot;,
+  &quot;amount&quot;: &quot;$5&quot;
+}</code></pre></td>
+            </tr>
+            <tr>
+                <td>note after the amount</td>
+                <td><pre><code>    Expenses:Food    $25.00    ; lunch</code></pre></td>
+                <td><pre><code>{
+  &quot;account&quot;: &quot;Expenses:Food&quot;,
+  &quot;amount&quot;: &quot;$25.00&quot;,
+  &quot;comment&quot;: &quot;; lunch&quot;
+}</code></pre></td>
+            </tr>
+            <tr>
+                <td>note touching the amount</td>
+                <td><pre><code> Expenses:Food  $25.00;lunch</code></pre></td>
+                <td><pre><code>{
+  &quot;account&quot;: &quot;Expenses:Food&quot;,
+  &quot;amount&quot;: &quot;$25.00&quot;,
+  &quot;comment&quot;: &quot;;lunch&quot;
+}</code></pre></td>
+            </tr>
+            <tr>
+                <td>note without an amount</td>
+                <td><pre><code> Expenses:Food  ; lunch</code></pre></td>
+                <td><pre><code>{
+  &quot;account&quot;: &quot;Expenses:Food&quot;,
+  &quot;comment&quot;: &quot;; lunch&quot;
+}</code></pre></td>
+            </tr>
+            <tr>
+                <td>a semicolon after one space is part of the account</td>
+                <td><pre><code> Expenses:Food ; lunch</code></pre></td>
+                <td><pre><code>{
+  &quot;account&quot;: &quot;Expenses:Food ; lunch&quot;
+}</code></pre></td>
+            </tr>
+            <tr>
+                <td>amount with commodity and price</td>
+                <td><pre><code> Assets:Brokerage  10 AAPL @ $150.25</code></pre></td>
+                <td><pre><code>{
+  &quot;account&quot;: &quot;Assets:Brokerage&quot;,
+  &quot;amount&quot;: &quot;10 AAPL @ $150.25&quot;
+}</code></pre></td>
+            </tr>
+            <tr>
+                <td>virtual posting</td>
+                <td><pre><code> (Budget:Food)  $-25.00</code></pre></td>
+                <td><pre><code>{
+  &quot;account&quot;: &quot;(Budget:Food)&quot;,
+  &quot;amount&quot;: &quot;$-25.00&quot;
+}</code></pre></td>
+            </tr>
+            <tr>
+                <td>trailing whitespace</td>
+                <td><pre><code> Assets:Checking<span style="background-color: #ffcccc; border: 1px solid #ff6666;">···</span></code></pre></td>
+                <td><pre><code>{
+  &quot;account&quot;: &quot;Assets:Checking&quot;
+}</code></pre></td>
+            </tr>
+            <tr>
+                <td>comment line</td>
+                <td><pre><code>    ; a note about the transaction</code></pre></td>
+                <td><pre><code>null</code></pre></td>
+            </tr>
+            <tr>
+                <td>blank line</td>
+                <td><pre><code></code></pre></td>
+                <td><pre><code>null</code></pre></td>
+            </tr>
+            <tr>
+                <td>whitespace-only line</td>
+                <td><pre><code><span style="background-color: #ffcccc; border: 1px solid #ff6666;">····</span></code></pre></td>
+                <td><pre><code>null</code></pre></td>
+            </tr>
+            <tr>
+                <td>marker with nothing after it</td>
+                <td><pre><code> *<span style="background-color: #ffcccc; border: 1px solid #ff6666;">·</span></code></pre></td>
+                <td><pre><code>null</code></pre></td>
+            </tr>
+            <tr>
+                <td>not indented</td>
+                <td><pre><code>Not indented posting</code></pre></td>
+                <td><pre><code>null</code></pre></td>
+            </tr>
+            <tr>
+                <td>header</td>
+                <td><pre><code>2024-01-15 Transaction</code></pre></td>
+                <td><pre><code>null</code></pre></td>
+            </tr>
+        </table>
+    </div>
+    <div class="test-case">
+        <h2>set-header-status</h2>
+        <table>
+            <tr><th>Case</th><th>Input</th><th>Expected</th></tr>
+            <tr>
+                <td>add a marker</td>
+                <td><pre><code>input: 2024-01-15 Store
+status: *</code></pre></td>
+                <td><pre><code>2024-01-15 * Store</code></pre></td>
+            </tr>
+            <tr>
+                <td>remove a marker</td>
+                <td><pre><code>input: 2024-01-15 * Store
+status:<span style="background-color: #ffcccc; border: 1px solid #ff6666;">·</span></code></pre></td>
+                <td><pre><code>2024-01-15 Store</code></pre></td>
+            </tr>
+            <tr>
+                <td>change a marker</td>
+                <td><pre><code>input: 2024-01-15 ! Store
+status: *</code></pre></td>
+                <td><pre><code>2024-01-15 * Store</code></pre></td>
+            </tr>
+            <tr>
+                <td>unchanged status leaves the line exactly as written</td>
+                <td><pre><code>input: 2024-01-15   *   Store
+status: *</code></pre></td>
+                <td><pre><code>2024-01-15   *   Store</code></pre></td>
+            </tr>
+            <tr>
+                <td>spacing before the payee is kept</td>
+                <td><pre><code>input: 2024-01-15   Store
+status: *</code></pre></td>
+                <td><pre><code>2024-01-15 *   Store</code></pre></td>
+            </tr>
+            <tr>
+                <td>slash date</td>
+                <td><pre><code>input: 2024/01/15 Store
+status: !</code></pre></td>
+                <td><pre><code>2024/01/15 ! Store</code></pre></td>
+            </tr>
+            <tr>
+                <td>marker goes after an effective date</td>
+                <td><pre><code>input: 2024-01-15=2024-01-20 Store
+status: *</code></pre></td>
+                <td><pre><code>2024-01-15=2024-01-20 * Store</code></pre></td>
+            </tr>
+            <tr>
+                <td>marker is removed after an effective date</td>
+                <td><pre><code>input: 2024-01-15=2024-01-20 * Store
+status:<span style="background-color: #ffcccc; border: 1px solid #ff6666;">·</span></code></pre></td>
+                <td><pre><code>2024-01-15=2024-01-20 Store</code></pre></td>
+            </tr>
+            <tr>
+                <td>code and note are kept</td>
+                <td><pre><code>input: 2024-01-15 (42) Store  ; note
+status: *</code></pre></td>
+                <td><pre><code>2024-01-15 * (42) Store  ; note</code></pre></td>
+            </tr>
+            <tr>
+                <td>removing a marker that touches the payee keeps them apart</td>
+                <td><pre><code>input: 2024-01-15 *Store
+status:<span style="background-color: #ffcccc; border: 1px solid #ff6666;">·</span></code></pre></td>
+                <td><pre><code>2024-01-15 Store</code></pre></td>
+            </tr>
+            <tr>
+                <td>bare date</td>
+                <td><pre><code>input: 2024-01-15
+status: *</code></pre></td>
+                <td><pre><code>2024-01-15 *</code></pre></td>
+            </tr>
+            <tr>
+                <td>Windows line ending is kept</td>
+                <td><pre><code>input: 2024-01-15 Store
+status: *</code></pre></td>
+                <td><pre><code>2024-01-15 * Store</code></pre></td>
+            </tr>
+            <tr>
+                <td>unreadable header is refused</td>
+                <td><pre><code>input: 2024-01-15=soon Store
+status: *</code></pre></td>
+                <td><pre><code>null</code></pre></td>
+            </tr>
+            <tr>
+                <td>not a header is refused</td>
+                <td><pre><code>input:  Assets:Cash
+status: *</code></pre></td>
+                <td><pre><code>null</code></pre></td>
+            </tr>
+        </table>
+    </div>
+    <div class="test-case">
+        <h2>status</h2>
+        <table>
+            <tr><th>Case</th><th>Input</th><th>Expected</th></tr>
+            <tr>
+                <td>toggling an uncleared header clears it</td>
+                <td><pre><code>operation: toggleHeader
+lines: 2024-01-15 Store
+ Expenses:Food  $50.00
+ Assets:Cash</code></pre></td>
+                <td><pre><code>2024-01-15 * Store
+ Expenses:Food  $50.00
+ Assets:Cash</code></pre></td>
+            </tr>
+            <tr>
+                <td>toggling a cleared header unclears it</td>
+                <td><pre><code>operation: toggleHeader
+lines: 2024-01-15 * Store
+ Expenses:Food  $50.00
+ Assets:Cash</code></pre></td>
+                <td><pre><code>2024-01-15 Store
+ Expenses:Food  $50.00
+ Assets:Cash</code></pre></td>
+            </tr>
+            <tr>
+                <td>toggling a pending header unclears it</td>
+                <td><pre><code>operation: toggleHeader
+lines: 2024-01-15 ! Store
+ Expenses:Food  $50.00
+ Assets:Cash</code></pre></td>
+                <td><pre><code>2024-01-15 Store
+ Expenses:Food  $50.00
+ Assets:Cash</code></pre></td>
+            </tr>
+            <tr>
+                <td>clearing a header absorbs markers on its postings</td>
+                <td><pre><code>operation: toggleHeader
+lines: 2024-01-15 Store
+ * Expenses:Food  $50.00
+ Assets:Cash</code></pre></td>
+                <td><pre><code>2024-01-15 * Store
+ Expenses:Food  $50.00
+ Assets:Cash</code></pre></td>
+            </tr>
+            <tr>
+                <td>toggling a header with no postings</td>
+                <td><pre><code>operation: toggleHeader
+lines: 2024-01-15 Store</code></pre></td>
+                <td><pre><code>2024-01-15 * Store</code></pre></td>
+            </tr>
+            <tr>
+                <td>toggling a header whose body is only a comment</td>
+                <td><pre><code>operation: toggleHeader
+lines: 2024-01-15 * Store
+ ; nothing here yet</code></pre></td>
+                <td><pre><code>2024-01-15 Store
+ ; nothing here yet</code></pre></td>
+            </tr>
+            <tr>
+                <td>toggling a header with an effective date</td>
+                <td><pre><code>operation: toggleHeader
+lines: 2024-01-15=2024-01-20 Store
+ Expenses:Food  $50.00
+ Assets:Cash</code></pre></td>
+                <td><pre><code>2024-01-15=2024-01-20 * Store
+ Expenses:Food  $50.00
+ Assets:Cash</code></pre></td>
+            </tr>
+            <tr>
+                <td>an unreadable header is refused</td>
+                <td><pre><code>operation: toggleHeader
+lines: 2024-01-15=soon Store
+ Expenses:Food  $50.00
+ Assets:Cash</code></pre></td>
+                <td><pre><code>null</code></pre></td>
+            </tr>
+            <tr>
+                <td>clearing one posting of several marks just that posting</td>
+                <td><pre><code>operation: togglePosting
+index: 1
+lines: 2024-01-15 Store
+ Expenses:Food  $50.00
+ Assets:Cash</code></pre></td>
+                <td><pre><code>2024-01-15 Store
+ * Expenses:Food  $50.00
+ Assets:Cash</code></pre></td>
+            </tr>
+            <tr>
+                <td>clearing the last uncleared posting moves the marker to the header</td>
+                <td><pre><code>operation: togglePosting
+index: 2
+lines: 2024-01-15 Store
+ * Expenses:Food  $50.00
+ Assets:Cash</code></pre></td>
+                <td><pre><code>2024-01-15 * Store
+ Expenses:Food  $50.00
+ Assets:Cash</code></pre></td>
+            </tr>
+            <tr>
+                <td>unclearing a posting under a cleared header moves the marker to the others</td>
+                <td><pre><code>operation: togglePosting
+index: 2
+lines: 2024-01-15 * Store
+ Expenses:Food  $50.00
+ Assets:Cash</code></pre></td>
+                <td><pre><code>2024-01-15 Store
+ * Expenses:Food  $50.00
+ Assets:Cash</code></pre></td>
+            </tr>
+            <tr>
+                <td>unclearing a posting under a pending header keeps the others pending</td>
+                <td><pre><code>operation: togglePosting
+index: 1
+lines: 2024-01-15 ! Store
+ Expenses:Food  $50.00
+ Assets:Cash</code></pre></td>
+                <td><pre><code>2024-01-15 Store
+ Expenses:Food  $50.00
+ ! Assets:Cash</code></pre></td>
+            </tr>
+            <tr>
+                <td>comment lines are not postings: breaking a header apart leaves them alone</td>
+                <td><pre><code>operation: togglePosting
+index: 3
+lines: 2024-03-05 * Market
+ ; split with a friend
+ Expenses:Groceries  $80.00
+ Assets:Checking</code></pre></td>
+                <td><pre><code>2024-03-05 Market
+ ; split with a friend
+ * Expenses:Groceries  $80.00
+ Assets:Checking</code></pre></td>
+            </tr>
+            <tr>
+                <td>comment lines are not postings: they do not block moving the marker to the header</td>
+                <td><pre><code>operation: togglePosting
+index: 3
+lines: 2024-03-05 Market
+ ; split with a friend
+ * Expenses:Groceries  $80.00
+ Assets:Checking</code></pre></td>
+                <td><pre><code>2024-03-05 * Market
+ ; split with a friend
+ Expenses:Groceries  $80.00
+ Assets:Checking</code></pre></td>
+            </tr>
+            <tr>
+                <td>toggling a comment line is refused</td>
+                <td><pre><code>operation: togglePosting
+index: 1
+lines: 2024-03-05 Market
+ ; split with a friend
+ Expenses:Groceries  $80.00
+ Assets:Checking</code></pre></td>
+                <td><pre><code>null</code></pre></td>
+            </tr>
+            <tr>
+                <td>toggling a posting under an unreadable header is refused</td>
+                <td><pre><code>operation: togglePosting
+index: 1
+lines: 2024-01-15=soon Store
+ Expenses:Food  $50.00
+ Assets:Cash</code></pre></td>
+                <td><pre><code>null</code></pre></td>
+            </tr>
+            <tr>
+                <td>toggling a posting under a header with an effective date</td>
+                <td><pre><code>operation: togglePosting
+index: 1
+lines: 2024-01-15=2024-01-20 * Store
+ Expenses:Food  $50.00
+ Assets:Cash</code></pre></td>
+                <td><pre><code>2024-01-15=2024-01-20 Store
+ Expenses:Food  $50.00
+ * Assets:Cash</code></pre></td>
+            </tr>
+            <tr>
+                <td>normalizing moves a marker shared by every posting to the header</td>
+                <td><pre><code>operation: normalize
+lines: 2024-01-15 Store
+ * Expenses:Food  $50.00
+ * Assets:Cash</code></pre></td>
+                <td><pre><code>2024-01-15 * Store
+ Expenses:Food  $50.00
+ Assets:Cash</code></pre></td>
+            </tr>
+            <tr>
+                <td>normalizing with an effective date puts the marker after both dates</td>
+                <td><pre><code>operation: normalize
+lines: 2024-01-15=2024-01-20 Store
+ * Expenses:Food  $50.00
+ * Assets:Cash</code></pre></td>
+                <td><pre><code>2024-01-15=2024-01-20 * Store
+ Expenses:Food  $50.00
+ Assets:Cash</code></pre></td>
+            </tr>
+            <tr>
+                <td>normalizing ignores comment lines when deciding whether postings agree</td>
+                <td><pre><code>operation: normalize
+lines: 2024-01-15 Store
+ ; note
+ ! Expenses:Food  $50.00
+ ! Assets:Cash</code></pre></td>
+                <td><pre><code>2024-01-15 ! Store
+ ; note
+ Expenses:Food  $50.00
+ Assets:Cash</code></pre></td>
+            </tr>
+            <tr>
+                <td>normalizing removes posting markers that repeat the header&#x27;s</td>
+                <td><pre><code>operation: normalize
+lines: 2024-01-15 * Store
+ * Expenses:Food  $50.00
+ Assets:Cash</code></pre></td>
+                <td><pre><code>2024-01-15 * Store
+ Expenses:Food  $50.00
+ Assets:Cash</code></pre></td>
+            </tr>
+            <tr>
+                <td>normalizing keeps a posting&#x27;s own status when it differs from the header&#x27;s</td>
+                <td><pre><code>operation: normalize
+lines: 2024-01-15 * Store
+ ! Expenses:Food  $50.00
+ Assets:Cash</code></pre></td>
+                <td><pre><code>2024-01-15 Store
+ ! Expenses:Food  $50.00
+ * Assets:Cash</code></pre></td>
+            </tr>
+            <tr>
+                <td>normalizing leaves mixed postings alone</td>
+                <td><pre><code>operation: normalize
+lines: 2024-01-15 Store
+ * Expenses:Food  $50.00
+ Assets:Cash</code></pre></td>
+                <td><pre><code>2024-01-15 Store
+ * Expenses:Food  $50.00
+ Assets:Cash</code></pre></td>
+            </tr>
+            <tr>
+                <td>normalizing leaves an unreadable header and its postings alone</td>
+                <td><pre><code>operation: normalize
+lines: 2024-01-15=soon Store
+ * Expenses:Food  $50.00
+ * Assets:Cash</code></pre></td>
+                <td><pre><code>2024-01-15=soon Store
+ * Expenses:Food  $50.00
+ * Assets:Cash</code></pre></td>
+            </tr>
+            <tr>
+                <td>normalizing a header with no postings changes nothing</td>
+                <td><pre><code>operation: normalize
+lines: 2024-01-15 * Store</code></pre></td>
+                <td><pre><code>2024-01-15 * Store</code></pre></td>
+            </tr>
+        </table>
+    </div>
+    <div class="test-case">
+        <h2>transactions</h2>
+        <table>
+            <tr><th>Case</th><th>Input</th><th>Expected</th></tr>
+            <tr>
+                <td>blank lines separate transactions</td>
+                <td><pre><code>2024-01-01 One
+ A  $1
+ B
+
+2024-01-02 Two
+ A  $1
+ B</code></pre></td>
+                <td><pre><code>[
+  [
+    0,
+    2
+  ],
+  [
+    4,
+    6
+  ]
+]</code></pre></td>
+            </tr>
+            <tr>
+                <td>adjacent transactions with no blank line</td>
+                <td><pre><code>2024-01-01 One
+ A  $1
+ B
+2024-01-02 Two
+ A  $1
+ B</code></pre></td>
+                <td><pre><code>[
+  [
+    0,
+    2
+  ],
+  [
+    3,
+    5
+  ]
+]</code></pre></td>
+            </tr>
+            <tr>
+                <td>a non-indented line ends a transaction</td>
+                <td><pre><code>2024-01-01 One
+ A  $1
+ B
+; comment below
+account Foo
+
+2024-01-02 Two
+ A  $1</code></pre></td>
+                <td><pre><code>[
+  [
+    0,
+    2
+  ],
+  [
+    6,
+    7
+  ]
+]</code></pre></td>
+            </tr>
+            <tr>
+                <td>indented comment lines are part of the transaction</td>
+                <td><pre><code>2024-01-01 One
+ ; about the whole thing
+ A  $1
+ ; about A
+ B</code></pre></td>
+                <td><pre><code>[
+  [
+    0,
+    4
+  ]
+]</code></pre></td>
+            </tr>
+            <tr>
+                <td>indented lines after a blank line belong to no transaction</td>
+                <td><pre><code>2024-01-01 One
+ A  $1
+
+ B
+2024-01-02 Two</code></pre></td>
+                <td><pre><code>[
+  [
+    0,
+    1
+  ],
+  [
+    4,
+    4
+  ]
+]</code></pre></td>
+            </tr>
+            <tr>
+                <td>a whitespace-only line counts as blank</td>
+                <td><pre><code>2024-01-01 One
+ A  $1
+<span style="background-color: #ffcccc; border: 1px solid #ff6666;">···</span>
+ B</code></pre></td>
+                <td><pre><code>[
+  [
+    0,
+    1
+  ]
+]</code></pre></td>
+            </tr>
+            <tr>
+                <td>slash dates</td>
+                <td><pre><code>2024/01/01 One
+ A  $1
+ B</code></pre></td>
+                <td><pre><code>[
+  [
+    0,
+    2
+  ]
+]</code></pre></td>
+            </tr>
+            <tr>
+                <td>indented lines under something that is not a transaction</td>
+                <td><pre><code>~ Monthly
+ A  $1
+ B
+
+; just a comment</code></pre></td>
+                <td><pre><code></code></pre></td>
+            </tr>
+            <tr>
+                <td>header with no postings</td>
+                <td><pre><code>2024-01-01 One
+
+2024-01-02 Two</code></pre></td>
+                <td><pre><code>[
+  [
+    0,
+    0
+  ],
+  [
+    2,
+    2
+  ]
+]</code></pre></td>
+            </tr>
+        </table>
+    </div>
+</body>
+</html>

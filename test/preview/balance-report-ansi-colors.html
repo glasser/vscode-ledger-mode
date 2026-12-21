@@ -120,9 +120,28 @@
     <div class="summary">
         <h2>What This Shows</h2>
         <p>This preview shows how ANSI color codes from ledger balance reports are converted to HTML.</p>
-        <p><strong>Test cases:</strong> 3</p>
+        <p><strong>Test cases:</strong> 4</p>
     </div>
 
+
+    <div class="test-case">
+        <div class="test-header">
+            <h3 class="test-title">Colors Without Reset</h3>
+            <p class="test-name">test/data/balance-report-ansi-colors/colors-without-reset</p>
+        </div>
+        <div class="comparison">
+            <div class="column before">
+                <div class="column-header">Input (Raw ANSI)</div>
+                <pre class="content input-content">[31m$-5.00[34m  Assets:Checking
+[32mleft open</pre>
+            </div>
+            <div class="column after">
+                <div class="column-header">Expected Output (Styled)</div>
+                <pre class="content styled-content"><span class="ansi-red">$-5.00</span><span class="ansi-blue">  Assets:Checking
+</span><span class="ansi-green">left open</span></pre>
+            </div>
+        </div>
+    </div>
 
     <div class="test-case">
         <div class="test-header">

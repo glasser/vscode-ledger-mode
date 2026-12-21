@@ -144,7 +144,7 @@
             <span class="cursor-indicator">Cursor position (line where toggle command is executed)</span> |
             <span class="changed-indicator">Changed lines (showing the toggle result)</span>
         </div>
-        <p><strong>Test cases:</strong> 13</p>
+        <p><strong>Test cases:</strong> 19</p>
     </div>
 
     <div class="test-case ">
@@ -165,6 +165,67 @@
                             <div>
                                 <div style="font-size: 11px; color: #666; margin-bottom: 5px;">Expected (changes highlighted)</div>
                                 <pre class="content" style="margin: 0; font-size: 11px;"><span class="normal-line">2024-01-15 Some Store</span><span class="changed-line"> Expenses:Groceries          $50.00</span><span class="normal-line"> * Assets:Checking            -$50.00</span></pre>
+                            </div>
+                        </div>
+                    </div>
+            </div>
+        </div>
+    </div>
+    <div class="test-case ">
+        <div class="test-header">
+            <h3 class="test-title">Comment Line Does Not Block Header Marker</h3>
+            <p class="test-name">test/data/toggle-reconciliation/comment-line-does-not-block-header-marker/</p>
+        </div>
+        <div class="test-content">
+            <div class="expected-column">
+                <div class="column-header">Test Results (by cursor line)</div>
+                    <div class="expected-item">
+                        <div class="expected-name">Line 3 → expected-line3.ledger</div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                            <div>
+                                <div style="font-size: 11px; color: #666; margin-bottom: 5px;">Input (cursor position)</div>
+                                <pre class="content" style="margin: 0; font-size: 11px;"><span class="normal-line">2024-03-05 Market</span><span class="normal-line"> ; split with a friend</span><span class="normal-line"> * Expenses:Groceries  $80.00</span><span class="cursor-line"> Assets:Checking</span></pre>
+                            </div>
+                            <div>
+                                <div style="font-size: 11px; color: #666; margin-bottom: 5px;">Expected (changes highlighted)</div>
+                                <pre class="content" style="margin: 0; font-size: 11px;"><span class="changed-line">2024-03-05 * Market</span><span class="normal-line"> ; split with a friend</span><span class="changed-line"> Expenses:Groceries  $80.00</span><span class="normal-line"> Assets:Checking</span></pre>
+                            </div>
+                        </div>
+                    </div>
+            </div>
+        </div>
+    </div>
+    <div class="test-case multi-expected">
+        <div class="test-header">
+            <h3 class="test-title">Comment Line In Cleared Transaction</h3>
+            <p class="test-name">test/data/toggle-reconciliation/comment-line-in-cleared-transaction/</p>
+        </div>
+        <div class="test-content">
+            <div class="expected-column">
+                <div class="column-header">Test Results (by cursor line)</div>
+                    <div class="expected-item">
+                        <div class="expected-name">Line 1 → expected-line1.ledger</div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                            <div>
+                                <div style="font-size: 11px; color: #666; margin-bottom: 5px;">Input (cursor position)</div>
+                                <pre class="content" style="margin: 0; font-size: 11px;"><span class="normal-line">2024-03-05 * Market</span><span class="cursor-line"> ; split with a friend</span><span class="normal-line"> Expenses:Groceries  $80.00</span><span class="normal-line"> Assets:Checking</span></pre>
+                            </div>
+                            <div>
+                                <div style="font-size: 11px; color: #666; margin-bottom: 5px;">Expected (changes highlighted)</div>
+                                <pre class="content" style="margin: 0; font-size: 11px;"><span class="normal-line">2024-03-05 * Market</span><span class="normal-line"> ; split with a friend</span><span class="normal-line"> Expenses:Groceries  $80.00</span><span class="normal-line"> Assets:Checking</span></pre>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="expected-item">
+                        <div class="expected-name">Line 3 → expected-line3.ledger</div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                            <div>
+                                <div style="font-size: 11px; color: #666; margin-bottom: 5px;">Input (cursor position)</div>
+                                <pre class="content" style="margin: 0; font-size: 11px;"><span class="normal-line">2024-03-05 * Market</span><span class="normal-line"> ; split with a friend</span><span class="normal-line"> Expenses:Groceries  $80.00</span><span class="cursor-line"> Assets:Checking</span></pre>
+                            </div>
+                            <div>
+                                <div style="font-size: 11px; color: #666; margin-bottom: 5px;">Expected (changes highlighted)</div>
+                                <pre class="content" style="margin: 0; font-size: 11px;"><span class="changed-line">2024-03-05 Market</span><span class="normal-line"> ; split with a friend</span><span class="changed-line"> * Expenses:Groceries  $80.00</span><span class="normal-line"> Assets:Checking</span></pre>
                             </div>
                         </div>
                     </div>
@@ -239,6 +300,93 @@
                             <div>
                                 <div style="font-size: 11px; color: #666; margin-bottom: 5px;">Expected (changes highlighted)</div>
                                 <pre class="content" style="margin: 0; font-size: 11px;"><span class="normal-line">Not a transaction line</span><span class="normal-line"> Should not toggle anything</span><span class="normal-line"></span><span class="normal-line">2024-01-15 Store</span><span class="changed-line"> * Account with tabs		$50.00</span><span class="normal-line"> Other:Account		       -$50.00</span><span class="normal-line"></span><span class="normal-line">2024-01-16 Another transaction</span><span class="normal-line"> Just checking it finds the right one</span></pre>
+                            </div>
+                        </div>
+                    </div>
+            </div>
+        </div>
+    </div>
+    <div class="test-case multi-expected">
+        <div class="test-header">
+            <h3 class="test-title">Effective Date</h3>
+            <p class="test-name">test/data/toggle-reconciliation/effective-date/</p>
+        </div>
+        <div class="test-content">
+            <div class="expected-column">
+                <div class="column-header">Test Results (by cursor line)</div>
+                    <div class="expected-item">
+                        <div class="expected-name">Line 0 → expected-line0.ledger</div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                            <div>
+                                <div style="font-size: 11px; color: #666; margin-bottom: 5px;">Input (cursor position)</div>
+                                <pre class="content" style="margin: 0; font-size: 11px;"><span class="cursor-line">2024-03-05=2024-03-09 Market</span><span class="normal-line"> Expenses:Groceries  $80.00</span><span class="normal-line"> * Assets:Checking</span></pre>
+                            </div>
+                            <div>
+                                <div style="font-size: 11px; color: #666; margin-bottom: 5px;">Expected (changes highlighted)</div>
+                                <pre class="content" style="margin: 0; font-size: 11px;"><span class="changed-line">2024-03-05=2024-03-09 * Market</span><span class="normal-line"> Expenses:Groceries  $80.00</span><span class="changed-line"> Assets:Checking</span></pre>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="expected-item">
+                        <div class="expected-name">Line 1 → expected-line1.ledger</div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                            <div>
+                                <div style="font-size: 11px; color: #666; margin-bottom: 5px;">Input (cursor position)</div>
+                                <pre class="content" style="margin: 0; font-size: 11px;"><span class="normal-line">2024-03-05=2024-03-09 Market</span><span class="cursor-line"> Expenses:Groceries  $80.00</span><span class="normal-line"> * Assets:Checking</span></pre>
+                            </div>
+                            <div>
+                                <div style="font-size: 11px; color: #666; margin-bottom: 5px;">Expected (changes highlighted)</div>
+                                <pre class="content" style="margin: 0; font-size: 11px;"><span class="changed-line">2024-03-05=2024-03-09 * Market</span><span class="normal-line"> Expenses:Groceries  $80.00</span><span class="changed-line"> Assets:Checking</span></pre>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="expected-item">
+                        <div class="expected-name">Line 2 → expected-line2.ledger</div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                            <div>
+                                <div style="font-size: 11px; color: #666; margin-bottom: 5px;">Input (cursor position)</div>
+                                <pre class="content" style="margin: 0; font-size: 11px;"><span class="normal-line">2024-03-05=2024-03-09 Market</span><span class="normal-line"> Expenses:Groceries  $80.00</span><span class="cursor-line"> * Assets:Checking</span></pre>
+                            </div>
+                            <div>
+                                <div style="font-size: 11px; color: #666; margin-bottom: 5px;">Expected (changes highlighted)</div>
+                                <pre class="content" style="margin: 0; font-size: 11px;"><span class="normal-line">2024-03-05=2024-03-09 Market</span><span class="normal-line"> Expenses:Groceries  $80.00</span><span class="changed-line"> Assets:Checking</span></pre>
+                            </div>
+                        </div>
+                    </div>
+            </div>
+        </div>
+    </div>
+    <div class="test-case multi-expected">
+        <div class="test-header">
+            <h3 class="test-title">Line Below Transaction</h3>
+            <p class="test-name">test/data/toggle-reconciliation/line-below-transaction/</p>
+        </div>
+        <div class="test-content">
+            <div class="expected-column">
+                <div class="column-header">Test Results (by cursor line)</div>
+                    <div class="expected-item">
+                        <div class="expected-name">Line 2 → expected-line2.ledger</div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                            <div>
+                                <div style="font-size: 11px; color: #666; margin-bottom: 5px;">Input (cursor position)</div>
+                                <pre class="content" style="margin: 0; font-size: 11px;"><span class="normal-line">2024-03-05 * Market</span><span class="normal-line"> Expenses:Groceries  $80.00</span><span class="cursor-line"> Assets:Checking</span><span class="normal-line">; a comment right below, not part of the transaction</span></pre>
+                            </div>
+                            <div>
+                                <div style="font-size: 11px; color: #666; margin-bottom: 5px;">Expected (changes highlighted)</div>
+                                <pre class="content" style="margin: 0; font-size: 11px;"><span class="changed-line">2024-03-05 Market</span><span class="changed-line"> * Expenses:Groceries  $80.00</span><span class="normal-line"> Assets:Checking</span><span class="normal-line">; a comment right below, not part of the transaction</span></pre>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="expected-item">
+                        <div class="expected-name">Line 3 → expected-line3.ledger</div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                            <div>
+                                <div style="font-size: 11px; color: #666; margin-bottom: 5px;">Input (cursor position)</div>
+                                <pre class="content" style="margin: 0; font-size: 11px;"><span class="normal-line">2024-03-05 * Market</span><span class="normal-line"> Expenses:Groceries  $80.00</span><span class="normal-line"> Assets:Checking</span><span class="cursor-line">; a comment right below, not part of the transaction</span></pre>
+                            </div>
+                            <div>
+                                <div style="font-size: 11px; color: #666; margin-bottom: 5px;">Expected (changes highlighted)</div>
+                                <pre class="content" style="margin: 0; font-size: 11px;"><span class="normal-line">2024-03-05 * Market</span><span class="normal-line"> Expenses:Groceries  $80.00</span><span class="normal-line"> Assets:Checking</span><span class="normal-line">; a comment right below, not part of the transaction</span></pre>
                             </div>
                         </div>
                     </div>
@@ -391,6 +539,43 @@
     </div>
     <div class="test-case multi-expected">
         <div class="test-header">
+            <h3 class="test-title">Slash Date</h3>
+            <p class="test-name">test/data/toggle-reconciliation/slash-date/</p>
+        </div>
+        <div class="test-content">
+            <div class="expected-column">
+                <div class="column-header">Test Results (by cursor line)</div>
+                    <div class="expected-item">
+                        <div class="expected-name">Line 0 → expected-line0.ledger</div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                            <div>
+                                <div style="font-size: 11px; color: #666; margin-bottom: 5px;">Input (cursor position)</div>
+                                <pre class="content" style="margin: 0; font-size: 11px;"><span class="cursor-line">2024/03/05 Market</span><span class="normal-line"> Expenses:Groceries  $80.00</span><span class="normal-line"> Assets:Checking</span></pre>
+                            </div>
+                            <div>
+                                <div style="font-size: 11px; color: #666; margin-bottom: 5px;">Expected (changes highlighted)</div>
+                                <pre class="content" style="margin: 0; font-size: 11px;"><span class="changed-line">2024/03/05 * Market</span><span class="normal-line"> Expenses:Groceries  $80.00</span><span class="normal-line"> Assets:Checking</span></pre>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="expected-item">
+                        <div class="expected-name">Line 1 → expected-line1.ledger</div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                            <div>
+                                <div style="font-size: 11px; color: #666; margin-bottom: 5px;">Input (cursor position)</div>
+                                <pre class="content" style="margin: 0; font-size: 11px;"><span class="normal-line">2024/03/05 Market</span><span class="cursor-line"> Expenses:Groceries  $80.00</span><span class="normal-line"> Assets:Checking</span></pre>
+                            </div>
+                            <div>
+                                <div style="font-size: 11px; color: #666; margin-bottom: 5px;">Expected (changes highlighted)</div>
+                                <pre class="content" style="margin: 0; font-size: 11px;"><span class="normal-line">2024/03/05 Market</span><span class="changed-line"> * Expenses:Groceries  $80.00</span><span class="normal-line"> Assets:Checking</span></pre>
+                            </div>
+                        </div>
+                    </div>
+            </div>
+        </div>
+    </div>
+    <div class="test-case multi-expected">
+        <div class="test-header">
             <h3 class="test-title">Transaction Pending</h3>
             <p class="test-name">test/data/toggle-reconciliation/transaction-pending/</p>
         </div>
@@ -483,6 +668,43 @@
                             <div>
                                 <div style="font-size: 11px; color: #666; margin-bottom: 5px;">Expected (changes highlighted)</div>
                                 <pre class="content" style="margin: 0; font-size: 11px;"><span class="changed-line">2024-01-15 Some Store</span><span class="changed-line"> * Expenses:Groceries          $50.00</span><span class="normal-line"> Assets:Checking            -$50.00</span></pre>
+                            </div>
+                        </div>
+                    </div>
+            </div>
+        </div>
+    </div>
+    <div class="test-case multi-expected">
+        <div class="test-header">
+            <h3 class="test-title">Unreadable Header</h3>
+            <p class="test-name">test/data/toggle-reconciliation/unreadable-header/</p>
+        </div>
+        <div class="test-content">
+            <div class="expected-column">
+                <div class="column-header">Test Results (by cursor line)</div>
+                    <div class="expected-item">
+                        <div class="expected-name">Line 0 → expected-line0.ledger</div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                            <div>
+                                <div style="font-size: 11px; color: #666; margin-bottom: 5px;">Input (cursor position)</div>
+                                <pre class="content" style="margin: 0; font-size: 11px;"><span class="cursor-line">2024-03-05=soon Market</span><span class="normal-line"> Expenses:Groceries  $80.00</span><span class="normal-line"> Assets:Checking</span></pre>
+                            </div>
+                            <div>
+                                <div style="font-size: 11px; color: #666; margin-bottom: 5px;">Expected (changes highlighted)</div>
+                                <pre class="content" style="margin: 0; font-size: 11px;"><span class="normal-line">2024-03-05=soon Market</span><span class="normal-line"> Expenses:Groceries  $80.00</span><span class="normal-line"> Assets:Checking</span></pre>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="expected-item">
+                        <div class="expected-name">Line 1 → expected-line1.ledger</div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                            <div>
+                                <div style="font-size: 11px; color: #666; margin-bottom: 5px;">Input (cursor position)</div>
+                                <pre class="content" style="margin: 0; font-size: 11px;"><span class="normal-line">2024-03-05=soon Market</span><span class="cursor-line"> Expenses:Groceries  $80.00</span><span class="normal-line"> Assets:Checking</span></pre>
+                            </div>
+                            <div>
+                                <div style="font-size: 11px; color: #666; margin-bottom: 5px;">Expected (changes highlighted)</div>
+                                <pre class="content" style="margin: 0; font-size: 11px;"><span class="normal-line">2024-03-05=soon Market</span><span class="normal-line"> Expenses:Groceries  $80.00</span><span class="normal-line"> Assets:Checking</span></pre>
                             </div>
                         </div>
                     </div>

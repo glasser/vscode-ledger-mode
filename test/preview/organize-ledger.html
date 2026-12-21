@@ -105,7 +105,7 @@
             <li><strong>Comment preservation</strong>: Comments are maintained in correct positions</li>
             <li><strong>Reconciliation markers</strong>: Status markers are normalized</li>
         </ul>
-        <p><strong>Test cases:</strong> 7</p>
+        <p><strong>Test cases:</strong> 12</p>
     </div>
 
 
@@ -167,6 +167,43 @@
 ; Another line
 2024-01-20 Transaction with comments
  Expenses:Test                                             $10.00
+ Assets:Checking
+</pre>
+            </div>
+        </div>
+    </div>
+
+    <div class="test-case">
+        <div class="test-header">
+            <h3 class="test-title">Comments Travel With Transaction Below</h3>
+            <p class="test-name">test/data/organize-ledger/comments-travel-with-transaction-below/</p>
+        </div>
+        <div class="comparison">
+            <div class="column before">
+                <div class="column-header">Input (Unformatted)</div>
+                <pre class="content input-content">2024-03-07 Cafe
+ Expenses:Dining  $4.00
+ Assets:Checking
+
+; a note standing on its own
+
+; directly above the market trip
+2024-03-05 Market
+ Expenses:Groceries  $80.00
+ Assets:Checking
+</pre>
+            </div>
+            <div class="column after">
+                <div class="column-header">Expected Output (Formatted)</div>
+                <pre class="content styled-content">; a note standing on its own
+
+; directly above the market trip
+2024-03-05 Market
+ Expenses:Groceries                                        $80.00
+ Assets:Checking
+
+2024-03-07 Cafe
+ Expenses:Dining                                            $4.00
  Assets:Checking
 </pre>
             </div>
@@ -289,6 +326,92 @@
 
     <div class="test-case">
         <div class="test-header">
+            <h3 class="test-title">Same Day Order Kept</h3>
+            <p class="test-name">test/data/organize-ledger/same-day-order-kept/</p>
+        </div>
+        <div class="comparison">
+            <div class="column before">
+                <div class="column-header">Input (Unformatted)</div>
+                <pre class="content input-content">2024-03-05 Second day, first
+ Expenses:Dining  $4.00
+ Assets:Checking
+
+2024-03-04 First day, first
+ Expenses:Dining  $1.00
+ Assets:Checking
+
+2024-03-05 Second day, second
+ Expenses:Dining  $2.00
+ Assets:Checking
+
+2024-03-04 First day, second
+ Expenses:Dining  $3.00
+ Assets:Checking
+</pre>
+            </div>
+            <div class="column after">
+                <div class="column-header">Expected Output (Formatted)</div>
+                <pre class="content styled-content">2024-03-04 First day, first
+ Expenses:Dining                                            $1.00
+ Assets:Checking
+
+2024-03-04 First day, second
+ Expenses:Dining                                            $3.00
+ Assets:Checking
+
+2024-03-05 Second day, first
+ Expenses:Dining                                            $4.00
+ Assets:Checking
+
+2024-03-05 Second day, second
+ Expenses:Dining                                            $2.00
+ Assets:Checking
+</pre>
+            </div>
+        </div>
+    </div>
+
+    <div class="test-case">
+        <div class="test-header">
+            <h3 class="test-title">Slash And Dash Dates</h3>
+            <p class="test-name">test/data/organize-ledger/slash-and-dash-dates/</p>
+        </div>
+        <div class="comparison">
+            <div class="column before">
+                <div class="column-header">Input (Unformatted)</div>
+                <pre class="content input-content">2024/03/07 Cafe
+ Expenses:Dining  $4.00
+ Assets:Checking
+
+2024-03-05 Market
+ Expenses:Groceries  $80.00
+ Assets:Checking
+
+2024/03/06 Bakery
+ Expenses:Dining  $5.00
+ Assets:Checking
+</pre>
+            </div>
+            <div class="column after">
+                <div class="column-header">Expected Output (Formatted)</div>
+                <pre class="content styled-content">2024-03-05 Market
+ Expenses:Groceries                                        $80.00
+ Assets:Checking
+
+2024/03/06 Bakery
+ Expenses:Dining                                            $5.00
+ Assets:Checking
+
+2024/03/07 Cafe
+ Expenses:Dining                                            $4.00
+ Assets:Checking
+</pre>
+            </div>
+        </div>
+    </div>
+
+    <div class="test-case">
+        <div class="test-header">
             <h3 class="test-title">Standalone Comments</h3>
             <p class="test-name">test/data/organize-ledger/standalone-comments/</p>
         </div>
@@ -314,6 +437,81 @@
 
 ; End comment about totals
 ; Final summary line
+</pre>
+            </div>
+        </div>
+    </div>
+
+    <div class="test-case">
+        <div class="test-header">
+            <h3 class="test-title">Top Directives Touching First Transaction</h3>
+            <p class="test-name">test/data/organize-ledger/top-directives-touching-first-transaction/</p>
+        </div>
+        <div class="comparison">
+            <div class="column before">
+                <div class="column-header">Input (Unformatted)</div>
+                <pre class="content input-content">include archive.ledger
+2024-03-06 Bakery
+ Expenses:Dining  $5.00
+ Assets:Checking
+
+2024-03-05 Market
+ Expenses:Groceries  $80.00
+ Assets:Checking
+</pre>
+            </div>
+            <div class="column after">
+                <div class="column-header">Expected Output (Formatted)</div>
+                <pre class="content styled-content">include archive.ledger
+
+2024-03-05 Market
+ Expenses:Groceries                                        $80.00
+ Assets:Checking
+
+2024-03-06 Bakery
+ Expenses:Dining                                            $5.00
+ Assets:Checking
+</pre>
+            </div>
+        </div>
+    </div>
+
+    <div class="test-case">
+        <div class="test-header">
+            <h3 class="test-title">Top Of File Stays Put</h3>
+            <p class="test-name">test/data/organize-ledger/top-of-file-stays-put/</p>
+        </div>
+        <div class="comparison">
+            <div class="column before">
+                <div class="column-header">Input (Unformatted)</div>
+                <pre class="content input-content">; My ledger
+include archive.ledger
+account Assets:Checking
+
+; about the bakery
+2024-03-06 Bakery
+ Expenses:Dining  $5.00
+ Assets:Checking
+
+2024-03-05 Market
+ Expenses:Groceries  $80.00
+ Assets:Checking
+</pre>
+            </div>
+            <div class="column after">
+                <div class="column-header">Expected Output (Formatted)</div>
+                <pre class="content styled-content">; My ledger
+include archive.ledger
+account Assets:Checking
+
+2024-03-05 Market
+ Expenses:Groceries                                        $80.00
+ Assets:Checking
+
+; about the bakery
+2024-03-06 Bakery
+ Expenses:Dining                                            $5.00
+ Assets:Checking
 </pre>
             </div>
         </div>

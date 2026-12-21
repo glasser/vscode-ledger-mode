@@ -105,7 +105,7 @@
             <li><strong>Comment preservation</strong>: Comments are maintained in correct positions</li>
             <li><strong>Reconciliation markers</strong>: Status markers are normalized</li>
         </ul>
-        <p><strong>Test cases:</strong> 6</p>
+        <p><strong>Test cases:</strong> 17</p>
     </div>
 
 
@@ -133,6 +133,121 @@
 
 1999-01-01 Earlier Transaction
  Expenses:Food                                              $5.00
+ Assets:Checking
+</pre>
+            </div>
+        </div>
+    </div>
+
+    <div class="test-case">
+        <div class="test-header">
+            <h3 class="test-title">Blank Line Ends Transaction</h3>
+            <p class="test-name">test/data/format/blank-line-ends-transaction/</p>
+        </div>
+        <div class="comparison">
+            <div class="column before">
+                <div class="column-header">Input (Unformatted)</div>
+                <pre class="content input-content">2024-03-05 Market
+ Expenses:Groceries  $80.00
+
+ Assets:Checking
+</pre>
+            </div>
+            <div class="column after">
+                <div class="column-header">Expected Output (Formatted)</div>
+                <pre class="content styled-content">2024-03-05 Market
+ Expenses:Groceries                                        $80.00
+
+ Assets:Checking
+</pre>
+            </div>
+        </div>
+    </div>
+
+    <div class="test-case">
+        <div class="test-header">
+            <h3 class="test-title">Blank Lines Between Transactions</h3>
+            <p class="test-name">test/data/format/blank-lines-between-transactions/</p>
+        </div>
+        <div class="comparison">
+            <div class="column before">
+                <div class="column-header">Input (Unformatted)</div>
+                <pre class="content input-content">2024-03-05 Market
+ Expenses:Groceries  $80.00
+ Assets:Checking
+2024-03-06 Bakery
+ Expenses:Dining  $5.00
+ Assets:Checking
+
+
+
+2024-03-07 Cafe
+ Expenses:Dining  $4.00
+ Assets:Checking
+</pre>
+            </div>
+            <div class="column after">
+                <div class="column-header">Expected Output (Formatted)</div>
+                <pre class="content styled-content">2024-03-05 Market
+ Expenses:Groceries                                        $80.00
+ Assets:Checking
+
+2024-03-06 Bakery
+ Expenses:Dining                                            $5.00
+ Assets:Checking
+
+2024-03-07 Cafe
+ Expenses:Dining                                            $4.00
+ Assets:Checking
+</pre>
+            </div>
+        </div>
+    </div>
+
+    <div class="test-case">
+        <div class="test-header">
+            <h3 class="test-title">Comment Lines In Transaction</h3>
+            <p class="test-name">test/data/format/comment-lines-in-transaction/</p>
+        </div>
+        <div class="comparison">
+            <div class="column before">
+                <div class="column-header">Input (Unformatted)</div>
+                <pre class="content input-content">2024-03-05 Market
+ ; split with a friend
+ * Expenses:Groceries  $80.00
+     ; the organic kind
+ * Assets:Checking
+</pre>
+            </div>
+            <div class="column after">
+                <div class="column-header">Expected Output (Formatted)</div>
+                <pre class="content styled-content">2024-03-05 * Market
+ ; split with a friend
+ Expenses:Groceries                                        $80.00
+     ; the organic kind
+ Assets:Checking
+</pre>
+            </div>
+        </div>
+    </div>
+
+    <div class="test-case">
+        <div class="test-header">
+            <h3 class="test-title">Effective Date</h3>
+            <p class="test-name">test/data/format/effective-date/</p>
+        </div>
+        <div class="comparison">
+            <div class="column before">
+                <div class="column-header">Input (Unformatted)</div>
+                <pre class="content input-content">2024-03-05=2024-03-09 Market
+ * Expenses:Groceries  $80.00
+ * Assets:Checking
+</pre>
+            </div>
+            <div class="column after">
+                <div class="column-header">Expected Output (Formatted)</div>
+                <pre class="content styled-content">2024-03-05=2024-03-09 * Market
+ Expenses:Groceries                                        $80.00
  Assets:Checking
 </pre>
             </div>
@@ -194,6 +309,68 @@
 2024-01-02 Transfer
  Assets:Checking                                          -$50.00
  Assets:Savings                                            $50.00
+</pre>
+            </div>
+        </div>
+    </div>
+
+    <div class="test-case">
+        <div class="test-header">
+            <h3 class="test-title">Notes Do Not Affect Alignment</h3>
+            <p class="test-name">test/data/format/notes-do-not-affect-alignment/</p>
+        </div>
+        <div class="comparison">
+            <div class="column before">
+                <div class="column-header">Input (Unformatted)</div>
+                <pre class="content input-content">2024-03-05 Market
+ Expenses:Groceries  $80  ; version 1.5 of the list
+ Expenses:Dining  ; nothing spent, see receipt no. 3
+ Assets:Checking
+</pre>
+            </div>
+            <div class="column after">
+                <div class="column-header">Expected Output (Formatted)</div>
+                <pre class="content styled-content">2024-03-05 Market
+ Expenses:Groceries                                           $80  ; version 1.5 of the list
+ Expenses:Dining                                              ; nothing spent, see receipt no. 3
+ Assets:Checking
+</pre>
+            </div>
+        </div>
+    </div>
+
+    <div class="test-case">
+        <div class="test-header">
+            <h3 class="test-title">Orphan Postings Not Merged</h3>
+            <p class="test-name">test/data/format/orphan-postings-not-merged/</p>
+        </div>
+        <div class="comparison">
+            <div class="column before">
+                <div class="column-header">Input (Unformatted)</div>
+                <pre class="content input-content">2024-03-05 Market
+ Expenses:Groceries  $80.00
+ Assets:Checking  $-80.00
+
+ Expenses:Dining  $20.00
+ Assets:Checking  $-20.00
+
+2024-03-06 Bakery
+ Expenses:Dining  $5.00
+ Assets:Checking
+</pre>
+            </div>
+            <div class="column after">
+                <div class="column-header">Expected Output (Formatted)</div>
+                <pre class="content styled-content">2024-03-05 Market
+ Expenses:Groceries                                        $80.00
+ Assets:Checking                                          $-80.00
+
+ Expenses:Dining  $20.00
+ Assets:Checking  $-20.00
+
+2024-03-06 Bakery
+ Expenses:Dining                                            $5.00
+ Assets:Checking
 </pre>
             </div>
         </div>
@@ -310,6 +487,131 @@
 2024-01-17 ! Coffee Shop
  Expenses:Coffee                                            $5.00
  Assets:Checking                                           -$5.00
+</pre>
+            </div>
+        </div>
+    </div>
+
+    <div class="test-case">
+        <div class="test-header">
+            <h3 class="test-title">Slash Dates</h3>
+            <p class="test-name">test/data/format/slash-dates/</p>
+        </div>
+        <div class="comparison">
+            <div class="column before">
+                <div class="column-header">Input (Unformatted)</div>
+                <pre class="content input-content">2024/03/05 Market
+ * Expenses:Groceries  $80.00
+ * Assets:Checking
+</pre>
+            </div>
+            <div class="column after">
+                <div class="column-header">Expected Output (Formatted)</div>
+                <pre class="content styled-content">2024/03/05 * Market
+ Expenses:Groceries                                        $80.00
+ Assets:Checking
+</pre>
+            </div>
+        </div>
+    </div>
+
+    <div class="test-case">
+        <div class="test-header">
+            <h3 class="test-title">Tab Separated Amount</h3>
+            <p class="test-name">test/data/format/tab-separated-amount/</p>
+        </div>
+        <div class="comparison">
+            <div class="column before">
+                <div class="column-header">Input (Unformatted)</div>
+                <pre class="content input-content">2024-03-05 Market
+ Expenses:Groceries	$80.00
+ Assets:Checking
+</pre>
+            </div>
+            <div class="column after">
+                <div class="column-header">Expected Output (Formatted)</div>
+                <pre class="content styled-content">2024-03-05 Market
+ Expenses:Groceries                                        $80.00
+ Assets:Checking
+</pre>
+            </div>
+        </div>
+    </div>
+
+    <div class="test-case">
+        <div class="test-header">
+            <h3 class="test-title">Top Directive Then Comment</h3>
+            <p class="test-name">test/data/format/top-directive-then-comment/</p>
+        </div>
+        <div class="comparison">
+            <div class="column before">
+                <div class="column-header">Input (Unformatted)</div>
+                <pre class="content input-content">include archive.ledger
+; about the market trip
+2024-03-05 Market
+ Expenses:Groceries  $80.00
+ Assets:Checking
+</pre>
+            </div>
+            <div class="column after">
+                <div class="column-header">Expected Output (Formatted)</div>
+                <pre class="content styled-content">include archive.ledger
+; about the market trip
+2024-03-05 Market
+ Expenses:Groceries                                        $80.00
+ Assets:Checking
+</pre>
+            </div>
+        </div>
+    </div>
+
+    <div class="test-case">
+        <div class="test-header">
+            <h3 class="test-title">Trailing Comments</h3>
+            <p class="test-name">test/data/format/trailing-comments/</p>
+        </div>
+        <div class="comparison">
+            <div class="column before">
+                <div class="column-header">Input (Unformatted)</div>
+                <pre class="content input-content">2024-03-05 Market
+ Expenses:Groceries  $80.00
+ Assets:Checking
+
+; closing note
+
+
+</pre>
+            </div>
+            <div class="column after">
+                <div class="column-header">Expected Output (Formatted)</div>
+                <pre class="content styled-content">2024-03-05 Market
+ Expenses:Groceries                                        $80.00
+ Assets:Checking
+
+; closing note
+</pre>
+            </div>
+        </div>
+    </div>
+
+    <div class="test-case">
+        <div class="test-header">
+            <h3 class="test-title">Unreadable Header Left Alone</h3>
+            <p class="test-name">test/data/format/unreadable-header-left-alone/</p>
+        </div>
+        <div class="comparison">
+            <div class="column before">
+                <div class="column-header">Input (Unformatted)</div>
+                <pre class="content input-content">2024-03-05=soon Market
+ * Expenses:Groceries  $80.00
+ * Assets:Checking
+</pre>
+            </div>
+            <div class="column after">
+                <div class="column-header">Expected Output (Formatted)</div>
+                <pre class="content styled-content">2024-03-05=soon Market
+ * Expenses:Groceries                                      $80.00
+ * Assets:Checking
 </pre>
             </div>
         </div>

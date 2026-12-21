@@ -138,6 +138,53 @@ const templateConfigs: TemplateConfig[] = [
       "Date parsing test cases including single integer parsing as most recent day of month",
     dataDir: "date-parsing",
   },
+  {
+    name: "insert-date",
+    title: "Insert Date",
+    description:
+      "Where the Insert Date command puts a new date, and the blank lines around it",
+    dataDir: "insert-date",
+  },
+  {
+    name: "ledger-errors",
+    title: "Ledger Error Output",
+    description:
+      "Reading ledger's error output into problems, including errors inside included files",
+    dataDir: "ledger-errors",
+  },
+  {
+    name: "ledger-syntax",
+    title: "Ledger Syntax",
+    description:
+      "How header and posting lines are read, and the rules for status markers",
+    dataDir: "ledger-syntax",
+  },
+  {
+    name: "reconcile-balance-parser",
+    title: "Reconcile Balance Parser",
+    description: "Reading the target balance typed into the reconcile view",
+    dataDir: "reconcile-balance-parser",
+  },
+  {
+    name: "reconcile-file-editor",
+    title: "Reconcile File Editor",
+    description:
+      "Status changes the reconcile view writes to a file, and the ones it refuses",
+    dataDir: "reconcile-file-editor",
+  },
+  {
+    name: "reconcile-ledger-interface",
+    title: "Reconcile Ledger Interface",
+    description:
+      "What the reconcile view asks ledger for: accounts, uncleared postings and balances",
+    dataDir: "reconcile-ledger-interface",
+  },
+  {
+    name: "sexp-parser",
+    title: "S-Expression Parser",
+    description: "Reading the output of ledger's emacs command",
+    dataDir: "sexp-parser",
+  },
 ];
 
 function hasTemplate(dataDir: string): boolean {

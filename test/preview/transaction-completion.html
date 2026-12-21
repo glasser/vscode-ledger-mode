@@ -165,7 +165,7 @@
             <li><strong>Cursor positioning</strong>: Tests work with different cursor positions</li>
             <li><strong>Exact formatting</strong>: Preserves whitespace and newlines precisely</li>
         </ul>
-        <p><strong>Test cases:</strong> 9</p>
+        <p><strong>Test cases:</strong> 12</p>
     </div>
 
 
@@ -273,6 +273,127 @@
                     <div class="config-description">Complete transaction with comment following - should show newline spacing</div>
                     <div class="config-item"><strong>Cursor Position:</strong> Line 4, Column 20</div>
                     <div class="config-item"><strong>Expected Selection:</strong> Line 5, Col 51 to Line 5, Col 56</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="test-case">
+        <div class="test-header">
+            <h3 class="test-title">Note On Current Line Is Kept</h3>
+            <p class="test-name">test/data/transaction-completion/note-on-current-line-is-kept/</p>
+        </div>
+        <div class="test-content">
+            <div class="column input-column">
+                <div class="column-header">Input</div>
+                <pre class="content"><span class="date">2024-01-01</span> * Rent
+    <span class="account">Expenses:Rent</span>    <span class="amount">$1,000.00</span>
+    Assets:Checking
+
+<span class="date">2024-02-01</span> Rent<span class="cursor">|</span>  <span class="comment">; check the new rate</span></pre>
+            </div>
+            <div class="column expected-column">
+                <div class="column-header">Expected After Completion</div>
+                <pre class="content"><span class="date">2024-01-01</span> * Rent
+    <span class="account">Expenses:Rent</span>    <span class="amount">$1,000.00</span>
+    Assets:Checking
+
+<span class="date">2024-02-01</span> Rent  <span class="comment">; check the new rate</span>
+ <span class="account">Expenses:Rent</span>                                    <span class="amount">$1,000.00</span>
+ Assets:Checking
+</pre>
+            </div>
+            <div class="column config-column">
+                <div class="column-header">Configuration</div>
+                <div class="content config-content">
+                    <div class="config-description">Completing a header that already has a note keeps the note</div>
+                    <div class="config-item"><strong>Cursor Position:</strong> Line 4, Column 15</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="test-case">
+        <div class="test-header">
+            <h3 class="test-title">Payee With Note On Earlier Transaction</h3>
+            <p class="test-name">test/data/transaction-completion/payee-with-note-on-earlier-transaction/</p>
+        </div>
+        <div class="test-content">
+            <div class="column input-column">
+                <div class="column-header">Input</div>
+                <pre class="content"><span class="date">2024-01-01</span> * Rent  <span class="comment">; RECUR:1m</span>
+    <span class="account">Expenses:Rent</span>    <span class="amount">$1,000.00</span>
+    Assets:Checking
+
+<span class="date">2024-02-01</span> Rent<span class="cursor">|</span></pre>
+            </div>
+            <div class="column expected-column">
+                <div class="column-header">Expected After Completion</div>
+                <pre class="content"><span class="date">2024-01-01</span> * Rent  <span class="comment">; RECUR:1m</span>
+    <span class="account">Expenses:Rent</span>    <span class="amount">$1,000.00</span>
+    Assets:Checking
+
+<span class="date">2024-02-01</span> Rent
+ <span class="account">Expenses:Rent</span>                                    <span class="amount">$1,000.00</span>
+ Assets:Checking
+</pre>
+            </div>
+            <div class="column config-column">
+                <div class="column-header">Configuration</div>
+                <div class="content config-content">
+                    <div class="config-description">A note on an earlier header is not part of its payee, and is not copied</div>
+                    <div class="config-item"><strong>Cursor Position:</strong> Line 4, Column 15</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="test-case">
+        <div class="test-header">
+            <h3 class="test-title">Quick Pick Posting Without Amount</h3>
+            <p class="test-name">test/data/transaction-completion/quick-pick-posting-without-amount/</p>
+        </div>
+        <div class="test-content">
+            <div class="column input-column">
+                <div class="column-header">Input</div>
+                <pre class="content"><span class="date">2024-01-01</span> * Market
+    <span class="account">Expenses:Groceries</span>       <span class="amount">$10.00</span>
+    Assets:Checking
+
+<span class="date">2024-01-05</span> * Market
+    <span class="account">Expenses:Groceries</span>       <span class="amount">$12.00</span>
+    Assets:Checking
+
+<span class="date">2024-01-10</span> * Market
+    <span class="account">Expenses:Household</span>       <span class="amount">$25.00</span>
+    Assets:Savings
+
+<span class="date">2024-01-20</span> Market<span class="cursor">|</span></pre>
+            </div>
+            <div class="column expected-column">
+                <div class="column-header">Expected After Completion</div>
+                <pre class="content"><span class="date">2024-01-01</span> * Market
+    <span class="account">Expenses:Groceries</span>       <span class="amount">$10.00</span>
+    Assets:Checking
+
+<span class="date">2024-01-05</span> * Market
+    <span class="account">Expenses:Groceries</span>       <span class="amount">$12.00</span>
+    Assets:Checking
+
+<span class="date">2024-01-10</span> * Market
+    <span class="account">Expenses:Household</span>       <span class="amount">$25.00</span>
+    Assets:Savings
+
+<span class="date">2024-01-20</span> Market
+ <span class="account">Expenses:Groceries</span>                               <span class="amount">$12.00</span>
+ Assets:Checking
+</pre>
+            </div>
+            <div class="column config-column">
+                <div class="column-header">Configuration</div>
+                <div class="content config-content">
+                    <div class="config-description">Patterns whose last posting has no amount can be told apart and chosen between</div>
+                    <div class="config-item"><strong>Cursor Position:</strong> Line 12, Column 17</div>
                 </div>
             </div>
         </div>

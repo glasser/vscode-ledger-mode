@@ -17,9 +17,10 @@ const ERROR_FORMATTING_CSS = fs.readFileSync(
   "utf8",
 );
 
-// Helper function to escape HTML
-function escapeHtml(text: string): string {
-  return text
+// Helper function to escape HTML. A case may lack a file the template
+// shows (one that expects an error has no expected output): show nothing.
+function escapeHtml(text: string | undefined): string {
+  return (text ?? "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
@@ -28,7 +29,7 @@ function escapeHtml(text: string): string {
 }
 
 // Helper function to make trailing spaces visible
-function showTrailingSpaces(text: string): string {
+function showTrailingSpaces(text: string | undefined): string {
   // First escape HTML
   const escaped = escapeHtml(text);
   // Split into lines to handle each line separately
