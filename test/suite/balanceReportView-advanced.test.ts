@@ -7,6 +7,11 @@ import * as sinon from "sinon";
 import { BalanceReportViewProvider } from "../../src/balanceReportView";
 import { BalanceReporter } from "../../src/ledgerCli";
 
+// The module object itself, not an `import * as` copy: stubs must land on
+// the object the code under test reads from.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const realFs = require("fs");
+
 suite("Balance Report View Advanced Tests", () => {
   let mockContext: vscode.ExtensionContext;
   let provider: BalanceReportViewProvider;
@@ -67,8 +72,8 @@ suite("Balance Report View Advanced Tests", () => {
   suite("Panel Lifecycle Management", () => {
     test("Should dispose panel and watcher when panel is disposed", async () => {
       // Setup panel disposal callback
-      let disposalCallback: Function;
-      mockPanel.onDidDispose.callsFake((callback: Function) => {
+      let disposalCallback: (...args: any[]) => any;
+      mockPanel.onDidDispose.callsFake((callback: (...args: any[]) => any) => {
         disposalCallback = callback;
       });
 
@@ -118,7 +123,7 @@ suite("Balance Report View Advanced Tests", () => {
     });
 
     test("Should dispose both the file watcher and the price database watcher on reuse", async () => {
-      const fs = require("fs");
+      const fs = realFs;
       sandbox
         .stub(fs, "readFileSync")
         .returns("; price-db: prices\n2024/01/01 Account\n  Asset  $100");
@@ -162,14 +167,14 @@ suite("Balance Report View Advanced Tests", () => {
   suite("File Watcher Event Handling", () => {
     test("Should watch price database file for changes", async () => {
       // Mock file system operations
-      const fs = require("fs");
+      const fs = realFs;
       sandbox
         .stub(fs, "readFileSync")
         .returns("; price-db: prices\n2024/01/01 Account\n  Asset  $100");
       sandbox.stub(fs, "existsSync").returns(true);
 
-      let changeCallbacks: Function[] = [];
-      let watcherPaths: string[] = [];
+      const changeCallbacks: ((...args: any[]) => any)[] = [];
+      const watcherPaths: string[] = [];
 
       // Track watcher creation
       (vscode.workspace.createFileSystemWatcher as any).restore();
@@ -183,9 +188,11 @@ suite("Balance Report View Advanced Tests", () => {
               : (globPattern as any).fsPath || String(globPattern);
           watcherPaths.push(path);
           const watcher = {
-            onDidChange: sandbox.stub().callsFake((callback: Function) => {
-              changeCallbacks.push(callback);
-            }),
+            onDidChange: sandbox
+              .stub()
+              .callsFake((callback: (...args: any[]) => any) => {
+                changeCallbacks.push(callback);
+              }),
             onDidCreate: sandbox.stub(),
             onDidDelete: sandbox.stub(),
             dispose: sandbox.stub(),
@@ -220,7 +227,7 @@ suite("Balance Report View Advanced Tests", () => {
     });
 
     test("Should watch an absolute price-db path directly, without resolving it", async () => {
-      const fs = require("fs");
+      const fs = realFs;
       sandbox
         .stub(fs, "readFileSync")
         .returns(
@@ -255,10 +262,12 @@ suite("Balance Report View Advanced Tests", () => {
     });
 
     test("Should handle file deletion event", async () => {
-      let deleteCallback: Function;
-      mockFileWatcher.onDidDelete.callsFake((callback: Function) => {
-        deleteCallback = callback;
-      });
+      let deleteCallback: (...args: any[]) => any;
+      mockFileWatcher.onDidDelete.callsFake(
+        (callback: (...args: any[]) => any) => {
+          deleteCallback = callback;
+        },
+      );
 
       // Mock balance reporter to simulate successful report generation initially
       mockBalanceReporter.getBalanceReport = async () => ({
@@ -276,10 +285,12 @@ suite("Balance Report View Advanced Tests", () => {
     });
 
     test("Should trigger report update on file change", async () => {
-      let changeCallback: Function;
-      mockFileWatcher.onDidChange.callsFake((callback: Function) => {
-        changeCallback = callback;
-      });
+      let changeCallback: (...args: any[]) => any;
+      mockFileWatcher.onDidChange.callsFake(
+        (callback: (...args: any[]) => any) => {
+          changeCallback = callback;
+        },
+      );
 
       // Set up call counting for this test
       let callCount = 0;
@@ -304,10 +315,12 @@ suite("Balance Report View Advanced Tests", () => {
     });
 
     test("Should trigger report update on file creation", async () => {
-      let createCallback: Function;
-      mockFileWatcher.onDidCreate.callsFake((callback: Function) => {
-        createCallback = callback;
-      });
+      let createCallback: (...args: any[]) => any;
+      mockFileWatcher.onDidCreate.callsFake(
+        (callback: (...args: any[]) => any) => {
+          createCallback = callback;
+        },
+      );
 
       // Set up call counting for this test
       let callCount = 0;
@@ -328,10 +341,12 @@ suite("Balance Report View Advanced Tests", () => {
 
   suite("Webview Message Handling", () => {
     test("Should handle openFile message from webview", async () => {
-      let messageCallback: Function;
-      mockPanel.webview.onDidReceiveMessage.callsFake((callback: Function) => {
-        messageCallback = callback;
-      });
+      let messageCallback: (...args: any[]) => any;
+      mockPanel.webview.onDidReceiveMessage.callsFake(
+        (callback: (...args: any[]) => any) => {
+          messageCallback = callback;
+        },
+      );
 
       // Mock VSCode file operations
       const mockDocument = {} as vscode.TextDocument;
@@ -361,10 +376,12 @@ suite("Balance Report View Advanced Tests", () => {
     });
 
     test("Should reuse an existing editor's view column when the file is already open", async () => {
-      let messageCallback: Function;
-      mockPanel.webview.onDidReceiveMessage.callsFake((callback: Function) => {
-        messageCallback = callback;
-      });
+      let messageCallback: (...args: any[]) => any;
+      mockPanel.webview.onDidReceiveMessage.callsFake(
+        (callback: (...args: any[]) => any) => {
+          messageCallback = callback;
+        },
+      );
 
       const targetUri = vscode.Uri.file("/test/already-open.ledger");
       const mockDocument = { uri: targetUri } as vscode.TextDocument;
@@ -400,10 +417,12 @@ suite("Balance Report View Advanced Tests", () => {
     });
 
     test("Should handle unknown message commands gracefully", async () => {
-      let messageCallback: Function;
-      mockPanel.webview.onDidReceiveMessage.callsFake((callback: Function) => {
-        messageCallback = callback;
-      });
+      let messageCallback: (...args: any[]) => any;
+      mockPanel.webview.onDidReceiveMessage.callsFake(
+        (callback: (...args: any[]) => any) => {
+          messageCallback = callback;
+        },
+      );
 
       await provider.show("/test/file.ledger");
 
@@ -505,10 +524,12 @@ suite("Balance Report View Advanced Tests", () => {
     });
 
     test("Should handle openFileAtLine errors gracefully", async () => {
-      let messageCallback: Function;
-      mockPanel.webview.onDidReceiveMessage.callsFake((callback: Function) => {
-        messageCallback = callback;
-      });
+      let messageCallback: (...args: any[]) => any;
+      mockPanel.webview.onDidReceiveMessage.callsFake(
+        (callback: (...args: any[]) => any) => {
+          messageCallback = callback;
+        },
+      );
 
       // Mock file operation failure
       sandbox

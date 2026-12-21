@@ -230,7 +230,7 @@ export class BalanceReportViewProvider {
 
   ansiToHtml(text: string): string {
     // First escape HTML special characters
-    let html = escapeHtml(text);
+    const html = escapeHtml(text);
 
     // Convert ANSI color codes to HTML spans
     // Map of ANSI codes to CSS classes

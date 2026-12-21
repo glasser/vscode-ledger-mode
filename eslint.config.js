@@ -4,22 +4,36 @@ const prettierConfig = require("eslint-config-prettier");
 
 module.exports = [
   {
-    ignores: ["out", "dist", "**/*.d.ts"],
+    ignores: [
+      "out",
+      "dist",
+      "coverage",
+      ".vscode-test",
+      "**/*.d.ts",
+      "**/*.js",
+      "**/*.mjs",
+    ],
   },
+  ...tsPlugin.configs["flat/recommended"],
   prettierConfig,
   {
     files: ["**/*.ts"],
     languageOptions: {
       parser: tsParser,
       parserOptions: {
-        ecmaVersion: 6,
         sourceType: "module",
+        // Type information, for the rules about promises
+        projectService: true,
+        tsconfigRootDir: __dirname,
       },
     },
     plugins: {
       "@typescript-eslint": tsPlugin,
     },
     rules: {
+      // A promise nobody awaits loses its errors. Say `void` when that is
+      // really what is meant.
+      "@typescript-eslint/no-floating-promises": "error",
       "@typescript-eslint/naming-convention": [
         "error",
         {
@@ -67,6 +81,13 @@ module.exports = [
       curly: "error",
       eqeqeq: "error",
       "no-throw-literal": "error",
+    },
+  },
+  {
+    // Tests build stand-ins for VSCode objects, which means `any`.
+    files: ["test/**/*.ts"],
+    rules: {
+      "@typescript-eslint/no-explicit-any": "off",
     },
   },
 ];
