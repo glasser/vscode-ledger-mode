@@ -1,0 +1,32 @@
+{
+  "entries": [
+    {
+      "date": "2024/01/15",
+      "description": "Market",
+      "lineNumber": 3,
+      "checkCode": "",
+      "accountPostings": [
+        {
+          "account": "Assets:Checking",
+          "amount": "$-10.00",
+          "status": "",
+          "lineNumber": 4
+        }
+      ]
+    },
+    {
+      "date": "2024/01/15",
+      "description": "Bakery",
+      "lineNumber": 7,
+      "checkCode": "",
+      "accountPostings": [
+        {
+          "account": "Assets:Checking",
+          "amount": "$-4.50",
+          "status": "!",
+          "lineNumber": 9
+        }
+      ]
+    }
+  ]
+}

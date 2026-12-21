@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>{{title}}</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; line-height: 1.4; background-color: #ffffff; color: #333333; }
+        h1 { color: #333; border-bottom: 2px solid #0066cc; padding-bottom: 10px; }
+        .summary { background-color: #e8f4f8; padding: 15px; border-radius: 6px; margin-bottom: 30px; border-left: 4px solid #0066cc; }
+        .test-case { margin-bottom: 40px; border: 1px solid #ddd; border-radius: 8px; overflow: hidden; }
+        h2 { background-color: #f5f5f5; padding: 15px; margin: 0; border-bottom: 1px solid #ddd; }
+        .description { padding: 15px; margin: 0; background-color: #e8f4f8; border-bottom: 1px solid #ddd; }
+        .test-row { display: flex; }
+        .test-input, .test-output { flex: 1; padding: 15px; min-width: 0; }
+        .test-input { background-color: #fafafa; border-right: 1px solid #ddd; }
+        .test-output { background-color: #f0f8f0; }
+        h3 { font-weight: bold; margin: 0 0 10px 0; color: #666; font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px; }
+        pre { background-color: #f8f8f8; padding: 12px; border-radius: 4px; border: 1px solid #e0e0e0; font-family: 'Courier New', monospace; font-size: 13px; line-height: 1.4; margin: 0; overflow-x: auto; }
+        code { font-family: inherit; }
+        table { border-collapse: collapse; width: 100%; }
+        td, th { border-top: 1px solid #ddd; padding: 8px 15px; text-align: left; vertical-align: top; }
+        th { background-color: #fafafa; color: #666; font-size: 13px; }
+    </style>
+</head>
+<body>
+    <h1>{{title}}</h1>
+    <div class="summary">
+        <p>Reading the output of <code>ledger emacs</code>, which the reconcile view uses to list postings. The cases named <code>error-…</code> are outputs no real ledger has been seen to print: they must be reported as an error, never shown as a list with entries missing or values made up.</p>
+        <p><strong>Test cases:</strong> {{totalTestCases}}</p>
+    </div>
+    {{#each testCases}}
+    <div class="test-case">
+        <h2>{{name}}</h2>
+        <div class="test-row">
+            <div class="test-input">
+                <h3>Ledger's output</h3>
+                <pre><code>{{{showTrailingSpaces output}}}</code></pre>
+            </div>
+            <div class="test-output">
+                {{#if expected.error}}
+                <h3>Error reported, containing</h3>
+                <pre><code>{{expected.error}}</code></pre>
+                {{else}}
+                <h3>Entries</h3>
+                <pre><code>{{json expected.entries}}</code></pre>
+                {{/if}}
+            </div>
+        </div>
+    </div>
+    {{/each}}
+</body>
+</html>

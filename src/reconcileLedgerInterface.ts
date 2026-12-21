@@ -19,12 +19,11 @@ export interface ReconciliationEntry {
   accountPostings: LedgerPosting[];
 }
 
-// Every method here throws a LedgerCommandError if ledger fails (for
-// example because the file has an error). Callers must show that to the
-// user: an empty result would look like a real answer.
+// Every method here throws if ledger fails (a LedgerCommandError, for
+// example because the file has an error) or prints something unreadable (an
+// UnexpectedLedgerOutputError). Callers must show that to the user: an
+// empty result would look like a real answer.
 export class ReconcileLedgerInterface {
-  private sexpParser = new SExpParser();
-
   constructor(private ledgerFile: string) {}
 
   private runLedgerCommand(args: string[]): Promise<string> {
@@ -56,14 +55,14 @@ export class ReconcileLedgerInterface {
       "emacs",
       account,
     ]);
-    return this.parseLedgerEmacsOutput(output);
+    return parseEmacsOutput(output);
   }
 
   async getLastClearedTransaction(
     account: string,
   ): Promise<ReconciliationEntry | null> {
     const output = await this.runLedgerCommand(["--cleared", "emacs", account]);
-    const transactions = this.parseLedgerEmacsOutput(output);
+    const transactions = parseEmacsOutput(output);
     return transactions.length > 0
       ? transactions[transactions.length - 1]
       : null;
@@ -81,122 +80,148 @@ export class ReconcileLedgerInterface {
     const total = output.trim().split("\n")[0].trim().split(/\s+/)[0];
     return total || "$0.00";
   }
+}
 
-  private parseLedgerEmacsOutput(output: string): ReconciliationEntry[] {
-    const transactions: ReconciliationEntry[] = [];
+/**
+ * Ledger's `emacs` report printed something this code does not understand.
+ * That has never been seen from a real ledger, but if it happens the user
+ * must be told: a list with entries quietly missing, or with made-up values
+ * filled in, would look like a real answer.
+ */
+export class UnexpectedLedgerOutputError extends Error {
+  constructor(problem: string, found: SExpValue) {
+    const shown = JSON.stringify(found);
+    super(
+      `Could not read ledger's output: ${problem}, but found ` +
+        (shown.length > 60 ? shown.slice(0, 60) + "..." : shown),
+    );
+    this.name = "UnexpectedLedgerOutputError";
+  }
+}
 
-    if (!output.trim()) {
-      return transactions;
-    }
-
-    // Normalize whitespace and parse
-    const normalized = output.split(/\s+/).join(" ");
-
-    /* c8 ignore start - defends against the ledger CLI's `emacs` report ever
-       emitting something other than empty output or a well-formed s-expression
-       list; not reproducible against the real ledger binary, which always
-       does one or the other */
-    if (!normalized.startsWith("(")) {
-      return transactions;
-    }
-
-    const parsed = this.sexpParser.parse(normalized);
-    if (!parsed || !Array.isArray(parsed)) {
-      return transactions;
-    }
-    /* c8 ignore stop */
-
-    // Each top-level element is a transaction
-    for (const transactionData of parsed) {
-      if (Array.isArray(transactionData) && transactionData.length >= 5) {
-        const transaction = this.createTransactionFromData(transactionData);
-        if (transaction) {
-          transactions.push(transaction);
-        }
-      }
-    }
-
-    return transactions;
+/**
+ * Reads the output of `ledger emacs`: a list of transactions, each
+ * `("file" line (date-high date-low ...) code "payee" posting...)`, where a
+ * posting is `(line "account" "amount" status ...)`.
+ */
+export function parseEmacsOutput(output: string): ReconciliationEntry[] {
+  // Nothing matched: ledger prints nothing at all.
+  if (!output.trim()) {
+    return [];
   }
 
-  private formatEmacsDate(dateInfo: SExpValue[]): string {
-    const seconds = (dateInfo[0] as number) * 65536 + (dateInfo[1] as number);
-    const dt = new Date(seconds * 1000);
-    return `${dt.getFullYear()}/${String(dt.getMonth() + 1).padStart(2, "0")}/${String(dt.getDate()).padStart(2, "0")}`;
+  let parsed: SExpValue;
+  try {
+    parsed = new SExpParser().parse(output.split(/\s+/).join(" "));
+  } catch (error) {
+    throw new UnexpectedLedgerOutputError(
+      `expected a list of transactions (${(error as Error).message})`,
+      output.trim(),
+    );
   }
-
-  private createTransactionFromData(
-    data: SExpValue[],
-  ): ReconciliationEntry | null {
-    try {
-      const lineNumber = data[1] as number;
-
-      // Date is (high low microseconds) - convert to string
-      const dateInfo = data[2];
-      // Ledger's emacs report always emits this as a well-formed triple;
-      // the fallback below is not reproducible against the real ledger binary.
-      const date =
-        Array.isArray(dateInfo) && dateInfo.length >= 2
-          ? this.formatEmacsDate(dateInfo)
-          : /* c8 ignore next */ "2024/01/01";
-
-      // Ledger always supplies a payee, defaulting to "<Unspecified payee>"
-      // when none is given, so the fallback below is defensive only.
-      /* c8 ignore next */
-      const description = (data[4] as string) || "";
-      const checkCode = (data[3] as string) || "";
-
-      // Parse postings
-      const postings: LedgerPosting[] = [];
-      for (let i = 5; i < data.length; i++) {
-        const postingData = data[i];
-        if (Array.isArray(postingData) && postingData.length >= 3) {
-          const status = this.convertStatus(postingData[3]);
-          // Ledger always supplies a real account name, amount, and
-          // 1-indexed line number for a posting, so these fallbacks are
-          // defensive only.
-          postings.push({
-            /* c8 ignore start */
-            account: (postingData[1] as string) || "",
-            amount: (postingData[2] as string) || "",
-            status,
-            lineNumber: (postingData[0] as number) || 0,
-            /* c8 ignore stop */
-          });
-        }
-      }
-
-      return {
-        date,
-        description,
-        lineNumber,
-        checkCode,
-        accountPostings: postings,
-      };
-      /* c8 ignore start - defensive against unexpected shapes in the
-         ledger CLI's s-expression output; nothing the real ledger binary
-         emits triggers this today */
-    } catch {
-      return null;
-    }
-    /* c8 ignore stop */
+  if (!Array.isArray(parsed)) {
+    throw new UnexpectedLedgerOutputError(
+      "expected a list of transactions",
+      parsed,
+    );
   }
+  return parsed.map(readTransaction);
+}
 
-  private convertStatus(ledgerStatus: SExpValue): "" | "!" | "*" {
-    if (!ledgerStatus) {
-      return "";
-    }
-    if (ledgerStatus === "pending") {
-      return "!";
-    }
-    // Ledger's emacs report emits the atom `t` (parsed as the string "t")
-    // for a cleared posting/transaction, not the word "cleared".
-    if (ledgerStatus === "cleared" || ledgerStatus === "t") {
-      return "*";
-    }
-    /* c8 ignore start - ledger only ever emits nil, "pending", or "t" for a
-       posting's status; not reproducible against the real ledger binary */
+function readTransaction(data: SExpValue): ReconciliationEntry {
+  if (!Array.isArray(data) || data.length < 5) {
+    throw new UnexpectedLedgerOutputError(
+      "expected a transaction (file, line, date, code, payee)",
+      data,
+    );
+  }
+  const [, lineNumber, date, checkCode, description, ...postings] = data;
+  if (typeof lineNumber !== "number") {
+    throw new UnexpectedLedgerOutputError(
+      "expected a transaction's line number",
+      lineNumber,
+    );
+  }
+  if (
+    !Array.isArray(date) ||
+    typeof date[0] !== "number" ||
+    typeof date[1] !== "number"
+  ) {
+    throw new UnexpectedLedgerOutputError(
+      "expected a transaction's date",
+      date,
+    );
+  }
+  // No code is nil; a code is a string.
+  if (checkCode !== null && typeof checkCode !== "string") {
+    throw new UnexpectedLedgerOutputError(
+      "expected a transaction's code",
+      checkCode,
+    );
+  }
+  // Ledger always supplies a payee ("<Unspecified payee>" if none is written).
+  if (typeof description !== "string") {
+    throw new UnexpectedLedgerOutputError(
+      "expected a transaction's payee",
+      description,
+    );
+  }
+  return {
+    date: formatEmacsDate(date[0], date[1]),
+    description,
+    lineNumber,
+    checkCode: checkCode ?? "",
+    accountPostings: postings.map(readPosting),
+  };
+}
+
+function readPosting(data: SExpValue): LedgerPosting {
+  if (!Array.isArray(data) || data.length < 3) {
+    throw new UnexpectedLedgerOutputError(
+      "expected a posting (line, account, amount)",
+      data,
+    );
+  }
+  const [lineNumber, account, amount, status] = data;
+  if (typeof lineNumber !== "number") {
+    throw new UnexpectedLedgerOutputError(
+      "expected a posting's line number",
+      lineNumber,
+    );
+  }
+  if (typeof account !== "string") {
+    throw new UnexpectedLedgerOutputError(
+      "expected a posting's account",
+      account,
+    );
+  }
+  if (typeof amount !== "string") {
+    throw new UnexpectedLedgerOutputError(
+      "expected a posting's amount",
+      amount,
+    );
+  }
+  return { account, amount, status: readStatus(status), lineNumber };
+}
+
+// Ledger prints nil for uncleared, the word pending, and the atom t (read
+// here as the string "t") for cleared.
+function readStatus(status: SExpValue | undefined): "" | "!" | "*" {
+  // nil, or left off the end of the posting altogether
+  if (status === null || status === undefined) {
     return "";
   }
-  /* c8 ignore stop */
+  if (status === "pending") {
+    return "!";
+  }
+  if (status === "t") {
+    return "*";
+  }
+  throw new UnexpectedLedgerOutputError("expected a posting's status", status);
+}
+
+// Emacs-style time: seconds since 1970 split into high and low 16 bits.
+function formatEmacsDate(high: number, low: number): string {
+  const dt = new Date((high * 65536 + low) * 1000);
+  return `${dt.getFullYear()}/${String(dt.getMonth() + 1).padStart(2, "0")}/${String(dt.getDate()).padStart(2, "0")}`;
 }

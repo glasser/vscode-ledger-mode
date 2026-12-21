@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "date": "2024/01/15",
+      "description": "Market",
+      "lineNumber": 3,
+      "checkCode": "",
+      "accountPostings": [
+        {
+          "account": "Assets:Checking",
+          "amount": "$-10.00",
+          "status": "",
+          "lineNumber": 4
+        }
+      ]
+    }
+  ]
+}
