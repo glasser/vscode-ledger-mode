@@ -2,8 +2,43 @@
 // Uses error-tolerant parsing that works even when files have syntax errors
 
 import * as vscode from "vscode";
-import { completionCache } from "./completionCache";
+import { completionCache, UsageScores } from "./completionCache";
 import { parseHeader } from "./ledgerSyntax";
+
+/**
+ * The names containing `typed`, best first: optionally those starting with
+ * it before the rest, then the most used, then alphabetically. A name equal
+ * to what is typed is left out; there is nothing to complete.
+ */
+export function rankCompletions(
+  scores: UsageScores,
+  typed: string,
+  options: { prefixFirst?: boolean } = {},
+): string[] {
+  const needle = typed.toLowerCase();
+  const startsWith = (name: string) =>
+    options.prefixFirst === true && name.toLowerCase().startsWith(needle);
+
+  return Array.from(scores.entries())
+    .filter(([name]) => name !== typed && name.toLowerCase().includes(needle))
+    .sort(([a, aScore], [b, bScore]) => {
+      if (startsWith(a) !== startsWith(b)) {
+        return startsWith(a) ? -1 : 1;
+      }
+      if (aScore !== bScore) {
+        return bScore - aScore;
+      }
+      return a.localeCompare(b);
+    })
+    .map(([name]) => name);
+}
+
+// VSCode orders suggestions that match equally well by sortText, and
+// alphabetically by label when there is none. Numbering them keeps ours in
+// the order they were ranked.
+function rankSortText(index: number): string {
+  return String(index).padStart(6, "0");
+}
 
 export function registerCompletionProviders(context: vscode.ExtensionContext) {
   // Register merchant/payee completion provider with more trigger characters
@@ -60,8 +95,7 @@ class PayeeCompletionProvider implements vscode.CompletionItemProvider {
     document: vscode.TextDocument,
     position: vscode.Position,
   ): Promise<vscode.CompletionItem[]> {
-    const line = document.lineAt(position);
-    const lineText = line.text;
+    const lineText = document.lineAt(position).text;
 
     // Only on a transaction header, with the cursor in the payee
     const header = parseHeader(lineText);
@@ -73,44 +107,34 @@ class PayeeCompletionProvider implements vscode.CompletionItemProvider {
       return [];
     }
 
-    // Extract payees from the document using cached parsing
-    const payees = completionCache.getPayees(document);
-
     const currentText = lineText
       .substring(prefixLength, position.character)
       .trim();
 
-    // Convert to completion items and sort by frequency
-    const items = Array.from(payees.entries())
-      .filter(
-        ([payee]) =>
-          payee !== currentText && // Don't include exact match
-          payee.toLowerCase().includes(currentText.toLowerCase()),
-      )
-      .sort((a, b) => b[1] - a[1]) // Sort by frequency descending
-      .map(([payee]) => {
-        const item = new vscode.CompletionItem(
-          payee,
-          vscode.CompletionItemKind.Value,
+    return rankCompletions(
+      completionCache.getPayees(document),
+      currentText,
+    ).map((payee, index) => {
+      const item = new vscode.CompletionItem(
+        payee,
+        vscode.CompletionItemKind.Value,
+      );
+      item.detail = "Payee";
+      item.insertText = payee;
+      item.sortText = rankSortText(index);
+
+      // If there's already some text after the date/status part, replace it
+      if (currentText.length > 0) {
+        item.range = new vscode.Range(
+          position.line,
+          prefixLength, // Start from after date/status/code
+          position.line,
+          position.character,
         );
-        item.detail = "Payee";
-        item.insertText = payee;
+      }
 
-        // If there's already some text after the date/status part, replace it
-        if (currentText.length > 0) {
-          const range = new vscode.Range(
-            position.line,
-            prefixLength, // Start from after date/status/code
-            position.line,
-            position.character,
-          );
-          item.range = range;
-        }
-
-        return item;
-      });
-
-    return items;
+      return item;
+    });
   }
 }
 
@@ -119,89 +143,47 @@ class AccountCompletionProvider implements vscode.CompletionItemProvider {
     document: vscode.TextDocument,
     position: vscode.Position,
   ): Promise<vscode.CompletionItem[]> {
-    const line = document.lineAt(position);
-    const lineText = line.text;
+    const lineText = document.lineAt(position).text;
 
-    // Check if we're on a posting line (indented)
-    if (!lineText.match(/^\s+/)) {
-      return [];
-    }
-
-    // Get the account text so far
-    const beforeCursor = lineText.substring(0, position.character);
-    // Extract potential account text - everything after initial whitespace
-    const accountMatch = beforeCursor.match(/^\s+(.*)$/);
+    // Only on an indented (posting) line; the account is everything after
+    // the indentation
+    const accountMatch = lineText
+      .substring(0, position.character)
+      .match(/^\s+(.*)$/);
     if (!accountMatch) {
       return [];
     }
-
     const currentAccount = accountMatch[1];
 
     // Don't provide completions if we've hit multiple spaces (amount area) or semicolon (comment)
-    if (/\s{2,}|\;/.test(currentAccount)) {
+    if (/\s{2,}|;/.test(currentAccount)) {
       return [];
     }
 
-    // Extract accounts from the document using cached parsing
-    const accounts = completionCache.getAccounts(document);
-
-    // Convert to array with frequency info
-    const accountsArray = Array.from(accounts.entries()).map(
-      ([account, frequency]) => ({
+    return rankCompletions(
+      completionCache.getAccounts(document),
+      currentAccount,
+      { prefixFirst: true },
+    ).map((account, index) => {
+      const item = new vscode.CompletionItem(
         account,
-        frequency,
-      }),
-    );
+        vscode.CompletionItemKind.Module,
+      );
+      item.detail = "Account";
+      item.insertText = account + "  ";
+      item.sortText = rankSortText(index);
 
-    // Filter and sort
-    const items = accountsArray
-      .filter(
-        ({ account }) =>
-          account !== currentAccount && // Don't include exact match
-          (account.toLowerCase().startsWith(currentAccount.toLowerCase()) ||
-            account.toLowerCase().includes(currentAccount.toLowerCase())),
-      )
-      .sort((a, b) => {
-        // First sort by whether it starts with the current text (vs just contains)
-        const aStarts = a.account
-          .toLowerCase()
-          .startsWith(currentAccount.toLowerCase());
-        const bStarts = b.account
-          .toLowerCase()
-          .startsWith(currentAccount.toLowerCase());
-        /* c8 ignore next 3 */
-        if (aStarts !== bStarts) {
-          return aStarts ? -1 : 1;
-        }
-        // Then by frequency
-        if (a.frequency !== b.frequency) {
-          return b.frequency - a.frequency;
-        }
-        // Finally alphabetically
-        return a.account.localeCompare(b.account);
-      })
-      .map(({ account }) => {
-        const item = new vscode.CompletionItem(
-          account,
-          vscode.CompletionItemKind.Module,
+      // If there's already some text, replace it
+      if (currentAccount.length > 0) {
+        item.range = new vscode.Range(
+          position.line,
+          position.character - currentAccount.length,
+          position.line,
+          position.character,
         );
-        item.detail = "Account";
-        item.insertText = account + "  ";
+      }
 
-        // If there's already some text, replace it
-        if (currentAccount.length > 0) {
-          const range = new vscode.Range(
-            position.line,
-            position.character - currentAccount.length,
-            position.line,
-            position.character,
-          );
-          item.range = range;
-        }
-
-        return item;
-      });
-
-    return items;
+      return item;
+    });
   }
 }

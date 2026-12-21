@@ -1,0 +1,8 @@
+description: A note on the header does not make a separate payee
+cursorLine: 8
+cursorColumn: 14
+expectedCompletions:
+  - label: Corner Shop
+    kind: Value
+    detail: Payee
+completionType: payee

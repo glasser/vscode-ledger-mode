@@ -1,0 +1,11 @@
+description: A payee used lately ranks above one used more often long ago
+cursorLine: 20
+cursorColumn: 14
+expectedCompletions:
+  - label: Corner Shop
+    kind: Value
+    detail: Payee
+  - label: Corner Bakery
+    kind: Value
+    detail: Payee
+completionType: payee

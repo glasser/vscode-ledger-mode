@@ -1,11 +1,11 @@
-description: Should provide account completions after colon
+description: Should provide account completions after colon (equally used, so the most recently used comes first)
 cursorLine: 10
 cursorColumn: 11
 expectedCompletions:
-  - label: Assets:Bank:Checking
+  - label: Assets:Bank:Savings
     kind: Module
     detail: Account
-  - label: Assets:Bank:Savings
+  - label: Assets:Bank:Checking
     kind: Module
     detail: Account
   - label: Assets:Cash

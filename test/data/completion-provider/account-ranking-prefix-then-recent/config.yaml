@@ -1,0 +1,14 @@
+description: Accounts starting with what was typed come first, then the most used lately
+cursorLine: 21
+cursorColumn: 6
+expectedCompletions:
+  - label: Expenses:Household
+    kind: Module
+    detail: Account
+  - label: Expenses:Dining
+    kind: Module
+    detail: Account
+  - label: Assets:Flex
+    kind: Module
+    detail: Account
+completionType: account

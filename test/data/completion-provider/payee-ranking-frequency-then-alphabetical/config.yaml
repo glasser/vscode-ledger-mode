@@ -1,0 +1,14 @@
+description: Among payees of the same age the most used comes first, and equals are alphabetical
+cursorLine: 16
+cursorColumn: 14
+expectedCompletions:
+  - label: Corner Shop
+    kind: Value
+    detail: Payee
+  - label: Corner Bakery
+    kind: Value
+    detail: Payee
+  - label: Corner Zoo
+    kind: Value
+    detail: Payee
+completionType: payee
