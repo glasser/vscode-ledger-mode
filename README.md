@@ -92,7 +92,7 @@ This extension is entirely designed for my own use: I've taken all the features 
 
 ## Requirements
 
-- VSCode: Version 1.74.0 or higher
+- VSCode: Version 1.150.0 or higher
 - Ledger CLI: The extension uses the `ledger` binary for validation and data extraction
   - Install from: https://ledger-cli.org/download.html
   - Or via package managers: `brew install ledger`, `apt install ledger`, etc.
@@ -268,15 +268,6 @@ vscode-ledger-mode/
 ├── CLAUDE.md                       # Development guide for Claude Code
 └── README.md                       # This file
 ```
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes with tests
-4. Ensure all tests pass: `npm run test`
-5. Ensure linting passes: `npm run lint`
-6. Submit a pull request
 
 ## License
 
