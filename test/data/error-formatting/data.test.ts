@@ -2,24 +2,12 @@
 // Tests use filesystem directories with input.txt and expected.html files
 
 import * as assert from "assert";
-import { BalanceReportViewProvider } from "../../../src/balanceReportView";
-import * as vscode from "vscode";
+import { formatLedgerError } from "../../../src/ledgerErrorHtml";
 import * as fs from "fs";
 import * as path from "path";
 import { getTestCaseDirectories } from "../../testUtils";
 
 suite("Error Formatting Data-Driven Tests", () => {
-  let provider: BalanceReportViewProvider;
-  let context: vscode.ExtensionContext;
-
-  suiteSetup(() => {
-    // Create a minimal context for testing
-    context = {
-      subscriptions: [],
-    } as any;
-    provider = new BalanceReportViewProvider(context);
-  });
-
   // Get all test case directories - will throw if none found
   const testCaseDirectories = getTestCaseDirectories("error-formatting");
 
@@ -42,7 +30,7 @@ suite("Error Formatting Data-Driven Tests", () => {
       const expected = fs.readFileSync(expectedFile, "utf8").trim();
 
       // Test the complete formatLedgerError function
-      const result = provider.formatLedgerError(input);
+      const result = formatLedgerError(input);
 
       assert.strictEqual(
         result.trim(),

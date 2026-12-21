@@ -33,6 +33,7 @@ suite("Balance Report View Advanced Tests", () => {
       },
       title: "",
       dispose: sandbox.stub(),
+      reveal: sandbox.stub(),
     };
 
     // Mock file system watcher
@@ -95,6 +96,8 @@ suite("Balance Report View Advanced Tests", () => {
         (vscode.window.createWebviewPanel as any).callCount,
         1,
       );
+      // ...and bring it forward the second time
+      assert.strictEqual(mockPanel.reveal.callCount, 1);
     });
 
     test("Should set up file watcher for each new file", async () => {
@@ -388,10 +391,10 @@ suite("Balance Report View Advanced Tests", () => {
       await new Promise((resolve) => setTimeout(resolve, 10));
 
       assert.ok(
-        (showTextDocumentStub as any).calledWith(
-          mockDocument,
-          vscode.ViewColumn.Two,
-        ),
+        (showTextDocumentStub as any).calledWith(mockDocument, {
+          viewColumn: vscode.ViewColumn.Two,
+          preserveFocus: false,
+        }),
         "Should show the document in the existing editor's view column",
       );
     });
@@ -447,7 +450,13 @@ suite("Balance Report View Advanced Tests", () => {
       assert.ok(mockPanel.webview.html.includes("Balance Report Error"));
       assert.ok(mockPanel.webview.html.includes("error.ledger"));
       assert.ok(mockPanel.webview.html.includes("line 5"));
-      assert.ok(mockPanel.webview.html.includes("goToLocation"));
+      // The location travels as data, not as JavaScript in the page
+      assert.ok(
+        mockPanel.webview.html.includes(
+          'data-file="/test/error.ledger" data-line="5"',
+        ),
+      );
+      assert.ok(!mockPanel.webview.html.includes("onclick"));
     });
 
     test("Should handle balance report errors with transaction balance errors", async () => {

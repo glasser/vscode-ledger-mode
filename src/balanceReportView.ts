@@ -5,14 +5,16 @@ import * as vscode from "vscode";
 import {
   LedgerCli,
   BalanceReporter,
-  LedgerCommandError,
+  failureText,
   BalanceReportResult,
+  priceDbPathFor,
 } from "./ledgerCli";
 import * as path from "path";
 import * as fs from "fs";
-import { ERROR_FORMATTING_CSS } from "./errorFormattingCss";
 import { ANSI_COLORS_CSS } from "./ansiColorsCss";
 import { CoalescingTask } from "./coalesce";
+import { errorPageHtml, escapeHtml } from "./ledgerErrorHtml";
+import { showFileAtLine } from "./editorNavigation";
 
 export class BalanceReportViewProvider {
   private panel: vscode.WebviewPanel | undefined;
@@ -33,10 +35,12 @@ export class BalanceReportViewProvider {
   async show(filePath: string) {
     this.currentFilePath = filePath;
 
-    // Extract price database path before setting up watchers
-    const priceDbPath = await this.extractPriceDbPath(filePath);
+    const priceDbPath = priceDbPathFor(filePath);
 
-    if (!this.panel) {
+    if (this.panel) {
+      // Running the command again brings the existing report forward.
+      this.panel.reveal(undefined, true);
+    } else {
       this.panel = vscode.window.createWebviewPanel(
         "ledgerBalanceReport",
         "Ledger Balance Report",
@@ -59,10 +63,8 @@ export class BalanceReportViewProvider {
       // Handle messages from the webview
       this.panel.webview.onDidReceiveMessage(
         (message) => {
-          switch (message.command) {
-            case "openFile":
-              this.openFileAtLine(message.filePath, message.lineNumber);
-              break;
+          if (message.command === "openFile") {
+            void this.openFileAtLine(message.filePath, message.lineNumber);
           }
         },
         undefined,
@@ -97,7 +99,7 @@ export class BalanceReportViewProvider {
     this.context.subscriptions.push(this.fileWatcher);
 
     // Also watch the price database file if it exists
-    if (priceDbPath && fs.existsSync(priceDbPath)) {
+    if (fs.existsSync(priceDbPath)) {
       const priceDbUri = vscode.Uri.file(priceDbPath);
       this.priceDbWatcher = vscode.workspace.createFileSystemWatcher(
         priceDbUri.fsPath,
@@ -143,25 +145,13 @@ export class BalanceReportViewProvider {
       const time = new Date().toLocaleTimeString();
       this.panel.title = `Balance: ${fileName} (${time})`;
     } catch (error) {
-      // Extract the raw ledger stderr if available, otherwise use the error message
-      let errorMessage: string;
-      if (error instanceof LedgerCommandError) {
-        /* c8 ignore next 2 */
-        // Use the raw stderr from ledger
-        errorMessage = error.result.stderr;
-      } else {
-        errorMessage =
-          error instanceof Error
-            ? error.message
-            : /* c8 ignore next */ String(error);
-      }
-      this.panel.webview.html = this.getErrorHtml(errorMessage);
+      this.panel.webview.html = this.getErrorHtml(failureText(error));
     }
   }
 
   getReportHtml(result: BalanceReportResult): string {
     const htmlReport = this.ansiToHtml(result.report);
-    const escapedCommand = this.escapeHtml(result.command);
+    const escapedCommand = escapeHtml(result.command);
 
     return `<!DOCTYPE html>
 <html lang="en">
@@ -205,187 +195,34 @@ export class BalanceReportViewProvider {
         /* ANSI color mappings from shared CSS */
         ${ANSI_COLORS_CSS}
     </style>
-    <script>
-        function copyCommand() {
-            const command = ${JSON.stringify(result.command)};
-            navigator.clipboard.writeText(command).then(() => {
-                const el = document.getElementById('copy-link');
-                const original = el.textContent;
-                el.textContent = 'Copied!';
-                setTimeout(() => { el.textContent = original; }, 1500);
-            });
-        }
-    </script>
 </head>
 <body>
     <div class="header">
-        Balance Report <span id="copy-link" class="copy-command" onclick="copyCommand()" title="${escapedCommand}">[copy command]</span> <span class="timestamp">Auto-updating</span>
+        Balance Report <span id="copy-link" class="copy-command" data-command="${escapedCommand}" title="${escapedCommand}">[copy command]</span> <span class="timestamp">Auto-updating</span>
     </div>
     <pre>${htmlReport}</pre>
+    <script>
+        const copyLink = document.getElementById('copy-link');
+        copyLink.addEventListener('click', () => {
+            navigator.clipboard.writeText(copyLink.dataset.command).then(() => {
+                const original = copyLink.textContent;
+                copyLink.textContent = 'Copied!';
+                setTimeout(() => { copyLink.textContent = original; }, 1500);
+            });
+        });
+    </script>
 </body>
 </html>`;
   }
 
   private getErrorHtml(error: string): string {
-    const formattedError = this.formatLedgerError(error);
-
-    return `<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Balance Report Error</title>
-    <style>
-        body {
-            font-family: var(--vscode-font-family);
-            font-size: var(--vscode-font-size);
-            color: var(--vscode-errorForeground);
-            background-color: var(--vscode-editor-background);
-            margin: 0;
-            padding: 15px;
-        }
-        .error {
-            padding: 15px;
-            background-color: var(--vscode-inputValidation-errorBackground);
-            border: 1px solid var(--vscode-inputValidation-errorBorder);
-            border-radius: 3px;
-            line-height: 1.5;
-        }
-        .error-location {
-            color: var(--vscode-textLink-foreground);
-            cursor: pointer;
-            text-decoration: underline;
-            margin: 8px 0;
-            font-weight: bold;
-        }
-        .error-location:hover {
-            color: var(--vscode-textLink-activeForeground);
-        }
-${ERROR_FORMATTING_CSS}
-        .error-details {
-            margin-top: 10px;
-            padding: 8px;
-            background-color: var(--vscode-editor-background);
-            border-radius: 3px;
-            font-family: var(--vscode-editor-font-family);
-            white-space: pre-wrap;
-        }
-        .error-type {
-            font-weight: bold;
-            color: var(--vscode-errorForeground);
-            margin-bottom: 8px;
-        }
-    </style>
-    <script>
-        const vscode = acquireVsCodeApi();
-        
-        function goToLocation(filePath, lineNumber) {
-            vscode.postMessage({
-                command: 'openFile',
-                filePath: filePath,
-                lineNumber: lineNumber
-            });
-        }
-    </script>
-</head>
-<body>
-    <div class="error">
-        <div class="error-type">⚠️ Balance Report Error</div>
-        ${formattedError}
-    </div>
-</body>
-</html>`;
-  }
-
-  public formatLedgerError(error: string): string {
-    // Format the error details with better line breaks
-    let formatted = this.formatErrorDetails(error.trim());
-
-    // Make file locations clickable inline
-    formatted = this.linkifyFileLocations(formatted);
-
-    return `<div class="error-details">${formatted}</div>`;
-  }
-
-  public formatErrorDetails(details: string): string {
-    // Escape HTML first for security
-    let html = this.escapeHtml(details);
-
-    // Style error messages
-    html = html.replace(
-      /Error: (.+)/g,
-      '<span class="error-message">Error: $1</span>',
-    );
-
-    // Group consecutive quoted lines into blocks
-    html = html.replace(/(^&gt; .+\n)+/gm, (match) => {
-      const lines = match.trim();
-      return `<span class="quoted-block">${lines}\n</span>`;
-    });
-
-    // Style context phrases for better readability
-    html = html.replace(
-      /^(While parsing file)/gm,
-      '<span class="context-label">$1</span>',
-    );
-    html = html.replace(
-      /^(While balancing transaction)/gm,
-      '<span class="context-label">$1</span>',
-    );
-    html = html.replace(
-      /^(While parsing transaction)/gm,
-      '<span class="context-label">$1</span>',
-    );
-
-    return html;
-  }
-
-  public linkifyFileLocations(text: string): string {
-    // Replace file location patterns with clickable links
-    // Note: text is already HTML-escaped, so quotes are &quot;
-
-    // Pattern 1: While parsing file "path", line 123: (after context labeling)
-    text = text.replace(
-      /<span class="context-label">While parsing file<\/span> &quot;([^&]+)&quot;, line (\d+):/g,
-      (match, filePath, lineNumber) => {
-        const fileName = path.basename(filePath);
-        return `<span class="context-label">While parsing file</span> <span class="file-link" onclick="goToLocation('${filePath}', ${lineNumber})" title="Click to open ${filePath} at line ${lineNumber}">&quot;${fileName}&quot;, line ${lineNumber}</span>:`;
-      },
-    );
-
-    // Pattern 2: While balancing transaction from "path", lines 123-456: (after context labeling)
-    text = text.replace(
-      /<span class="context-label">While balancing transaction<\/span> from &quot;([^&]+)&quot;, lines (\d+)-(\d+):/g,
-      (match, filePath, startLine, endLine) => {
-        const fileName = path.basename(filePath);
-        return `<span class="context-label">While balancing transaction</span> from &quot;${fileName}&quot;, lines <span class="file-link" onclick="goToLocation('${filePath}', ${startLine})" title="Click to open ${filePath} at line ${startLine}">${startLine}</span>-<span class="file-link" onclick="goToLocation('${filePath}', ${endLine})" title="Click to open ${filePath} at line ${endLine}">${endLine}</span>:`;
-      },
-    );
-
-    return text;
+    return errorPageHtml("Balance Report Error", error);
   }
 
   private async openFileAtLine(filePath: string, lineNumber: string) {
     try {
-      const line = parseInt(lineNumber) - 1; // VSCode uses 0-based line numbers
-      const uri = vscode.Uri.file(filePath);
-
-      const document = await vscode.workspace.openTextDocument(uri);
-      const existingEditor = vscode.window.visibleTextEditors.find(
-        (e) => e.document.uri.toString() === uri.toString(),
-      );
-      const editor = await vscode.window.showTextDocument(
-        document,
-        existingEditor?.viewColumn ?? vscode.ViewColumn.One,
-      );
-
-      // Move cursor to the specified line
-      const position = new vscode.Position(line, 0);
-      editor.selection = new vscode.Selection(position, position);
-      editor.revealRange(
-        new vscode.Range(position, position),
-        vscode.TextEditorRevealType.InCenter,
-      );
+      // VSCode uses 0-based line numbers
+      await showFileAtLine(filePath, parseInt(lineNumber, 10) - 1);
     } catch (error) {
       vscode.window.showErrorMessage(`Failed to open file: ${error}`);
     }
@@ -393,7 +230,7 @@ ${ERROR_FORMATTING_CSS}
 
   ansiToHtml(text: string): string {
     // First escape HTML special characters
-    let html = this.escapeHtml(text);
+    let html = escapeHtml(text);
 
     // Convert ANSI color codes to HTML spans
     // Map of ANSI codes to CSS classes
@@ -424,12 +261,10 @@ ${ERROR_FORMATTING_CSS}
       if (code === "0") {
         // Reset code - close any open span
         if (openSpan) {
-          /* c8 ignore next 2 */
           result += "</span>";
           openSpan = false;
         }
       } else if (colorMap[code]) {
-        /* c8 ignore next 7 */
         // Color code - close previous span if open, then open new one
         if (openSpan) {
           result += "</span>";
@@ -443,51 +278,13 @@ ${ERROR_FORMATTING_CSS}
     }
 
     // Add remaining text
-    /* c8 ignore next 2 */
     result += html.slice(lastIndex);
 
     // Close any unclosed span
-    /* c8 ignore next 3 */
     if (openSpan) {
       result += "</span>";
     }
 
     return result;
-  }
-
-  private escapeHtml(text: string): string {
-    const map: { [key: string]: string } = {};
-    map["&"] = "&amp;";
-    map["<"] = "&lt;";
-    map[">"] = "&gt;";
-    map['"'] = "&quot;";
-    map["'"] = "&#039;";
-    return text.replace(/[&<>"']/g, (m) => map[m]);
-  }
-
-  private async extractPriceDbPath(filePath: string): Promise<string> {
-    try {
-      const content = fs.readFileSync(filePath, "utf8");
-      const lines = content.split("\n");
-
-      // Look for comment directive: ; price-db: path/to/prices
-      for (const line of lines.slice(0, 20)) {
-        // Check first 20 lines
-        const match = line.match(/^\s*;\s*price-db:\s*(.+)$/);
-        if (match) {
-          const priceDb = match[1].trim();
-          // Resolve relative paths relative to the ledger file directory
-          return path.isAbsolute(priceDb)
-            ? priceDb
-            : path.resolve(path.dirname(filePath), priceDb);
-        }
-      }
-
-      // Default to 'prices' in the same directory as the ledger file
-      return path.join(path.dirname(filePath), "prices");
-    } catch {
-      // If we can't read the file, return default
-      return path.join(path.dirname(filePath), "prices");
-    }
   }
 }
