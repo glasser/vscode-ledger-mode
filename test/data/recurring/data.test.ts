@@ -9,6 +9,8 @@ import { getTestCaseDirectories } from "../../testUtils";
 interface TestConfig {
   description: string;
   targetDate: string;
+  /** If set, generating must fail with a message containing this. */
+  expectedError?: string;
 }
 
 suite("Recurring Transaction Data Tests", () => {
@@ -26,12 +28,23 @@ suite("Recurring Transaction Data Tests", () => {
       const configContent = fs.readFileSync(configPath, "utf8");
       const config = yaml.load(configContent) as TestConfig;
 
-      // Read input and expected output
       const input = fs.readFileSync(inputPath, "utf8");
+      const processor = new RecurringTransactionProcessor();
+
+      if (config.expectedError) {
+        await assert.rejects(
+          processor.processRecurringTransactions(
+            input,
+            new Date(config.targetDate),
+          ),
+          (error: Error) => error.message.includes(config.expectedError!),
+        );
+        return;
+      }
+
       const expected = fs.readFileSync(expectedPath, "utf8");
 
       // Process recurring transactions
-      const processor = new RecurringTransactionProcessor();
       const result = await processor.processRecurringTransactions(
         input,
         new Date(config.targetDate),

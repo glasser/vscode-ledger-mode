@@ -1,0 +1,3 @@
+description: "A period of zero is refused instead of generating forever"
+targetDate: "2024-02-20"
+expectedError: "RECUR period on line 3 must be at least 1"

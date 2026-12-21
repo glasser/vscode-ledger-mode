@@ -1,0 +1,4 @@
+2024-01-10 Rent  ; RECUR:1m
+    ; paid by transfer
+    * Expenses:Rent                         $1,000.00
+    Assets:Checking

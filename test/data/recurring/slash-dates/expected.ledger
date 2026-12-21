@@ -1,0 +1,7 @@
+2024/01/10 * Rent
+    Expenses:Rent                         $1,000.00
+    Assets:Checking
+
+2024/02/10 Rent  ; RECUR:1m
+    Expenses:Rent                         $1,000.00
+    Assets:Checking
