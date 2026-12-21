@@ -1,0 +1,55 @@
+[
+  {
+    "description": "blank lines separate transactions",
+    "lines": [
+      "2024-01-01 One",
+      " A  $1",
+      " B",
+      "",
+      "2024-01-02 Two",
+      " A  $1",
+      " B"
+    ],
+    "expected": [[0, 2], [4, 6]]
+  },
+  {
+    "description": "adjacent transactions with no blank line",
+    "lines": ["2024-01-01 One", " A  $1", " B", "2024-01-02 Two", " A  $1", " B"],
+    "expected": [[0, 2], [3, 5]]
+  },
+  {
+    "description": "a non-indented line ends a transaction",
+    "lines": ["2024-01-01 One", " A  $1", " B", "; comment below", "account Foo", "", "2024-01-02 Two", " A  $1"],
+    "expected": [[0, 2], [6, 7]]
+  },
+  {
+    "description": "indented comment lines are part of the transaction",
+    "lines": ["2024-01-01 One", " ; about the whole thing", " A  $1", " ; about A", " B"],
+    "expected": [[0, 4]]
+  },
+  {
+    "description": "indented lines after a blank line belong to no transaction",
+    "lines": ["2024-01-01 One", " A  $1", "", " B", "2024-01-02 Two"],
+    "expected": [[0, 1], [4, 4]]
+  },
+  {
+    "description": "a whitespace-only line counts as blank",
+    "lines": ["2024-01-01 One", " A  $1", "   ", " B"],
+    "expected": [[0, 1]]
+  },
+  {
+    "description": "slash dates",
+    "lines": ["2024/01/01 One", " A  $1", " B"],
+    "expected": [[0, 2]]
+  },
+  {
+    "description": "indented lines under something that is not a transaction",
+    "lines": ["~ Monthly", " A  $1", " B", "", "; just a comment"],
+    "expected": []
+  },
+  {
+    "description": "header with no postings",
+    "lines": ["2024-01-01 One", "", "2024-01-02 Two"],
+    "expected": [[0, 0], [2, 2]]
+  }
+]

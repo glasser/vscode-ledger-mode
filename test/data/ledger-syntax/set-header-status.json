@@ -1,0 +1,16 @@
+[
+  { "description": "add a marker", "input": "2024-01-15 Store", "status": "*", "expected": "2024-01-15 * Store" },
+  { "description": "remove a marker", "input": "2024-01-15 * Store", "status": "", "expected": "2024-01-15 Store" },
+  { "description": "change a marker", "input": "2024-01-15 ! Store", "status": "*", "expected": "2024-01-15 * Store" },
+  { "description": "unchanged status leaves the line exactly as written", "input": "2024-01-15   *   Store", "status": "*", "expected": "2024-01-15   *   Store" },
+  { "description": "spacing before the payee is kept", "input": "2024-01-15   Store", "status": "*", "expected": "2024-01-15 *   Store" },
+  { "description": "slash date", "input": "2024/01/15 Store", "status": "!", "expected": "2024/01/15 ! Store" },
+  { "description": "marker goes after an effective date", "input": "2024-01-15=2024-01-20 Store", "status": "*", "expected": "2024-01-15=2024-01-20 * Store" },
+  { "description": "marker is removed after an effective date", "input": "2024-01-15=2024-01-20 * Store", "status": "", "expected": "2024-01-15=2024-01-20 Store" },
+  { "description": "code and note are kept", "input": "2024-01-15 (42) Store  ; note", "status": "*", "expected": "2024-01-15 * (42) Store  ; note" },
+  { "description": "removing a marker that touches the payee keeps them apart", "input": "2024-01-15 *Store", "status": "", "expected": "2024-01-15 Store" },
+  { "description": "bare date", "input": "2024-01-15", "status": "*", "expected": "2024-01-15 *" },
+  { "description": "Windows line ending is kept", "input": "2024-01-15 Store\r", "status": "*", "expected": "2024-01-15 * Store\r" },
+  { "description": "unreadable header is refused", "input": "2024-01-15=soon Store", "status": "*", "expected": null },
+  { "description": "not a header is refused", "input": " Assets:Cash", "status": "*", "expected": null }
+]

@@ -1,0 +1,78 @@
+[
+  {
+    "description": "account and amount",
+    "input": "    Expenses:Food    $25.00",
+    "expected": { "indent": "    ", "status": "", "account": "Expenses:Food", "amount": "$25.00", "rest": "Expenses:Food    $25.00" }
+  },
+  {
+    "description": "account only",
+    "input": " Assets:Checking",
+    "expected": { "indent": " ", "status": "", "account": "Assets:Checking" }
+  },
+  {
+    "description": "cleared",
+    "input": "    * Expenses:Food    $25.00",
+    "expected": { "indent": "    ", "status": "*", "account": "Expenses:Food", "amount": "$25.00", "rest": "Expenses:Food    $25.00" }
+  },
+  {
+    "description": "pending, marker touching the account",
+    "input": " !Expenses:Food  $25.00",
+    "expected": { "status": "!", "account": "Expenses:Food", "amount": "$25.00" }
+  },
+  {
+    "description": "account names may contain single spaces",
+    "input": " Expenses:Eating Out  $25.00",
+    "expected": { "account": "Expenses:Eating Out", "amount": "$25.00" }
+  },
+  {
+    "description": "a tab separates account from amount",
+    "input": " Assets:Cash\t$5",
+    "expected": { "account": "Assets:Cash", "amount": "$5" }
+  },
+  {
+    "description": "tab indentation",
+    "input": "\tAssets:Cash  $5",
+    "expected": { "indent": "\t", "account": "Assets:Cash", "amount": "$5" }
+  },
+  {
+    "description": "note after the amount",
+    "input": "    Expenses:Food    $25.00    ; lunch",
+    "expected": { "account": "Expenses:Food", "amount": "$25.00", "comment": "; lunch" }
+  },
+  {
+    "description": "note touching the amount",
+    "input": " Expenses:Food  $25.00;lunch",
+    "expected": { "account": "Expenses:Food", "amount": "$25.00", "comment": ";lunch" }
+  },
+  {
+    "description": "note without an amount",
+    "input": " Expenses:Food  ; lunch",
+    "expected": { "account": "Expenses:Food", "comment": "; lunch" }
+  },
+  {
+    "description": "a semicolon after one space is part of the account",
+    "input": " Expenses:Food ; lunch",
+    "expected": { "account": "Expenses:Food ; lunch" }
+  },
+  {
+    "description": "amount with commodity and price",
+    "input": " Assets:Brokerage  10 AAPL @ $150.25",
+    "expected": { "account": "Assets:Brokerage", "amount": "10 AAPL @ $150.25" }
+  },
+  {
+    "description": "virtual posting",
+    "input": " (Budget:Food)  $-25.00",
+    "expected": { "account": "(Budget:Food)", "amount": "$-25.00" }
+  },
+  {
+    "description": "trailing whitespace",
+    "input": " Assets:Checking   ",
+    "expected": { "account": "Assets:Checking" }
+  },
+  { "description": "comment line", "input": "    ; a note about the transaction", "expected": null },
+  { "description": "blank line", "input": "", "expected": null },
+  { "description": "whitespace-only line", "input": "    ", "expected": null },
+  { "description": "marker with nothing after it", "input": " * ", "expected": null },
+  { "description": "not indented", "input": "Not indented posting", "expected": null },
+  { "description": "header", "input": "2024-01-15 Transaction", "expected": null }
+]

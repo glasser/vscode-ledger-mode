@@ -1,0 +1,87 @@
+[
+  {
+    "description": "plain header",
+    "input": "2024-01-15 Grocery Store",
+    "expected": { "date": "2024-01-15", "status": "", "payee": "Grocery Store", "payeeStart": 11, "payeeEnd": 24 }
+  },
+  {
+    "description": "slash date",
+    "input": "2024/01/15 Grocery Store",
+    "expected": { "date": "2024/01/15", "status": "", "payee": "Grocery Store" }
+  },
+  {
+    "description": "cleared",
+    "input": "2024-01-15 * Grocery Store",
+    "expected": { "date": "2024-01-15", "status": "*", "payee": "Grocery Store", "payeeStart": 13 }
+  },
+  {
+    "description": "pending, marker touching the payee",
+    "input": "2024-01-15 !Grocery Store",
+    "expected": { "date": "2024-01-15", "status": "!", "payee": "Grocery Store", "payeeStart": 12 }
+  },
+  {
+    "description": "effective date, status and code",
+    "input": "2024-01-16=2024-01-20 ! (CHECK001) Rent Payment",
+    "expected": {
+      "date": "2024-01-16",
+      "effectiveDate": "2024-01-20",
+      "status": "!",
+      "code": "CHECK001",
+      "payee": "Rent Payment",
+      "dates": "2024-01-16=2024-01-20"
+    }
+  },
+  {
+    "description": "code without status",
+    "input": "2024-01-15 (42) Grocery Store",
+    "expected": { "status": "", "code": "42", "payee": "Grocery Store" }
+  },
+  {
+    "description": "note after two spaces",
+    "input": "2024-01-15 Rent  ; RECUR:1m",
+    "expected": { "payee": "Rent", "comment": "; RECUR:1m", "payeeStart": 11, "payeeEnd": 15 }
+  },
+  {
+    "description": "note after a tab",
+    "input": "2024-01-15 Rent\t; paid late",
+    "expected": { "payee": "Rent", "comment": "; paid late" }
+  },
+  {
+    "description": "a semicolon after one space is part of the payee",
+    "input": "2024-01-15 Rent ; not a note",
+    "expected": { "payee": "Rent ; not a note" }
+  },
+  {
+    "description": "a semicolon with no space is part of the payee",
+    "input": "2024-01-15 Rent;still payee",
+    "expected": { "payee": "Rent;still payee" }
+  },
+  {
+    "description": "two spaces inside a payee without a semicolon stay in the payee",
+    "input": "2024-01-15 Corner  Shop",
+    "expected": { "payee": "Corner  Shop" }
+  },
+  {
+    "description": "the note starts at the first separated semicolon",
+    "input": "2024-01-15 Corner  Shop  ; one  ; two",
+    "expected": { "payee": "Corner  Shop", "comment": "; one  ; two" }
+  },
+  {
+    "description": "bare date",
+    "input": "2024-01-15",
+    "expected": { "date": "2024-01-15", "status": "", "payee": "", "payeeStart": 10, "payeeEnd": 10 }
+  },
+  {
+    "description": "Windows line ending is kept out of the payee",
+    "input": "2024-01-15 * Grocery Store\r",
+    "expected": { "status": "*", "payee": "Grocery Store" }
+  },
+  { "description": "not a date", "input": "Invalid line", "expected": null },
+  { "description": "indented line", "input": "    Expenses:Food    $100.00", "expected": null },
+  { "description": "comment", "input": "; This is a comment", "expected": null },
+  { "description": "empty line", "input": "", "expected": null },
+  { "description": "two-digit year", "input": "24-01-15 Test", "expected": null },
+  { "description": "single-digit month and day", "input": "2024-1-5 Test", "expected": null },
+  { "description": "text touching the date", "input": "2024-01-15x Test", "expected": null },
+  { "description": "malformed effective date", "input": "2024-01-15=soon Test", "expected": null }
+]

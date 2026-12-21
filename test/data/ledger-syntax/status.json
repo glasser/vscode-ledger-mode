@@ -1,0 +1,161 @@
+[
+  {
+    "description": "toggling an uncleared header clears it",
+    "operation": "toggleHeader",
+    "lines": ["2024-01-15 Store", " Expenses:Food  $50.00", " Assets:Cash"],
+    "expected": ["2024-01-15 * Store", " Expenses:Food  $50.00", " Assets:Cash"]
+  },
+  {
+    "description": "toggling a cleared header unclears it",
+    "operation": "toggleHeader",
+    "lines": ["2024-01-15 * Store", " Expenses:Food  $50.00", " Assets:Cash"],
+    "expected": ["2024-01-15 Store", " Expenses:Food  $50.00", " Assets:Cash"]
+  },
+  {
+    "description": "toggling a pending header unclears it",
+    "operation": "toggleHeader",
+    "lines": ["2024-01-15 ! Store", " Expenses:Food  $50.00", " Assets:Cash"],
+    "expected": ["2024-01-15 Store", " Expenses:Food  $50.00", " Assets:Cash"]
+  },
+  {
+    "description": "clearing a header absorbs markers on its postings",
+    "operation": "toggleHeader",
+    "lines": ["2024-01-15 Store", " * Expenses:Food  $50.00", " Assets:Cash"],
+    "expected": ["2024-01-15 * Store", " Expenses:Food  $50.00", " Assets:Cash"]
+  },
+  {
+    "description": "toggling a header with no postings",
+    "operation": "toggleHeader",
+    "lines": ["2024-01-15 Store"],
+    "expected": ["2024-01-15 * Store"]
+  },
+  {
+    "description": "toggling a header whose body is only a comment",
+    "operation": "toggleHeader",
+    "lines": ["2024-01-15 * Store", " ; nothing here yet"],
+    "expected": ["2024-01-15 Store", " ; nothing here yet"]
+  },
+  {
+    "description": "toggling a header with an effective date",
+    "operation": "toggleHeader",
+    "lines": ["2024-01-15=2024-01-20 Store", " Expenses:Food  $50.00", " Assets:Cash"],
+    "expected": ["2024-01-15=2024-01-20 * Store", " Expenses:Food  $50.00", " Assets:Cash"]
+  },
+  {
+    "description": "an unreadable header is refused",
+    "operation": "toggleHeader",
+    "lines": ["2024-01-15=soon Store", " Expenses:Food  $50.00", " Assets:Cash"],
+    "expected": null
+  },
+  {
+    "description": "clearing one posting of several marks just that posting",
+    "operation": "togglePosting",
+    "index": 1,
+    "lines": ["2024-01-15 Store", " Expenses:Food  $50.00", " Assets:Cash"],
+    "expected": ["2024-01-15 Store", " * Expenses:Food  $50.00", " Assets:Cash"]
+  },
+  {
+    "description": "clearing the last uncleared posting moves the marker to the header",
+    "operation": "togglePosting",
+    "index": 2,
+    "lines": ["2024-01-15 Store", " * Expenses:Food  $50.00", " Assets:Cash"],
+    "expected": ["2024-01-15 * Store", " Expenses:Food  $50.00", " Assets:Cash"]
+  },
+  {
+    "description": "unclearing a posting under a cleared header moves the marker to the others",
+    "operation": "togglePosting",
+    "index": 2,
+    "lines": ["2024-01-15 * Store", " Expenses:Food  $50.00", " Assets:Cash"],
+    "expected": ["2024-01-15 Store", " * Expenses:Food  $50.00", " Assets:Cash"]
+  },
+  {
+    "description": "unclearing a posting under a pending header keeps the others pending",
+    "operation": "togglePosting",
+    "index": 1,
+    "lines": ["2024-01-15 ! Store", " Expenses:Food  $50.00", " Assets:Cash"],
+    "expected": ["2024-01-15 Store", " Expenses:Food  $50.00", " ! Assets:Cash"]
+  },
+  {
+    "description": "comment lines are not postings: breaking a header apart leaves them alone",
+    "operation": "togglePosting",
+    "index": 3,
+    "lines": ["2024-03-05 * Market", " ; split with a friend", " Expenses:Groceries  $80.00", " Assets:Checking"],
+    "expected": ["2024-03-05 Market", " ; split with a friend", " * Expenses:Groceries  $80.00", " Assets:Checking"]
+  },
+  {
+    "description": "comment lines are not postings: they do not block moving the marker to the header",
+    "operation": "togglePosting",
+    "index": 3,
+    "lines": ["2024-03-05 Market", " ; split with a friend", " * Expenses:Groceries  $80.00", " Assets:Checking"],
+    "expected": ["2024-03-05 * Market", " ; split with a friend", " Expenses:Groceries  $80.00", " Assets:Checking"]
+  },
+  {
+    "description": "toggling a comment line is refused",
+    "operation": "togglePosting",
+    "index": 1,
+    "lines": ["2024-03-05 Market", " ; split with a friend", " Expenses:Groceries  $80.00", " Assets:Checking"],
+    "expected": null
+  },
+  {
+    "description": "toggling a posting under an unreadable header is refused",
+    "operation": "togglePosting",
+    "index": 1,
+    "lines": ["2024-01-15=soon Store", " Expenses:Food  $50.00", " Assets:Cash"],
+    "expected": null
+  },
+  {
+    "description": "toggling a posting under a header with an effective date",
+    "operation": "togglePosting",
+    "index": 1,
+    "lines": ["2024-01-15=2024-01-20 * Store", " Expenses:Food  $50.00", " Assets:Cash"],
+    "expected": ["2024-01-15=2024-01-20 Store", " Expenses:Food  $50.00", " * Assets:Cash"]
+  },
+  {
+    "description": "normalizing moves a marker shared by every posting to the header",
+    "operation": "normalize",
+    "lines": ["2024-01-15 Store", " * Expenses:Food  $50.00", " * Assets:Cash"],
+    "expected": ["2024-01-15 * Store", " Expenses:Food  $50.00", " Assets:Cash"]
+  },
+  {
+    "description": "normalizing with an effective date puts the marker after both dates",
+    "operation": "normalize",
+    "lines": ["2024-01-15=2024-01-20 Store", " * Expenses:Food  $50.00", " * Assets:Cash"],
+    "expected": ["2024-01-15=2024-01-20 * Store", " Expenses:Food  $50.00", " Assets:Cash"]
+  },
+  {
+    "description": "normalizing ignores comment lines when deciding whether postings agree",
+    "operation": "normalize",
+    "lines": ["2024-01-15 Store", " ; note", " ! Expenses:Food  $50.00", " ! Assets:Cash"],
+    "expected": ["2024-01-15 ! Store", " ; note", " Expenses:Food  $50.00", " Assets:Cash"]
+  },
+  {
+    "description": "normalizing removes posting markers that repeat the header's",
+    "operation": "normalize",
+    "lines": ["2024-01-15 * Store", " * Expenses:Food  $50.00", " Assets:Cash"],
+    "expected": ["2024-01-15 * Store", " Expenses:Food  $50.00", " Assets:Cash"]
+  },
+  {
+    "description": "normalizing keeps a posting's own status when it differs from the header's",
+    "operation": "normalize",
+    "lines": ["2024-01-15 * Store", " ! Expenses:Food  $50.00", " Assets:Cash"],
+    "expected": ["2024-01-15 Store", " ! Expenses:Food  $50.00", " * Assets:Cash"]
+  },
+  {
+    "description": "normalizing leaves mixed postings alone",
+    "operation": "normalize",
+    "lines": ["2024-01-15 Store", " * Expenses:Food  $50.00", " Assets:Cash"],
+    "expected": ["2024-01-15 Store", " * Expenses:Food  $50.00", " Assets:Cash"]
+  },
+  {
+    "description": "normalizing leaves an unreadable header and its postings alone",
+    "operation": "normalize",
+    "lines": ["2024-01-15=soon Store", " * Expenses:Food  $50.00", " * Assets:Cash"],
+    "expected": ["2024-01-15=soon Store", " * Expenses:Food  $50.00", " * Assets:Cash"]
+  },
+  {
+    "description": "normalizing a header with no postings changes nothing",
+    "operation": "normalize",
+    "lines": ["2024-01-15 * Store"],
+    "expected": ["2024-01-15 * Store"]
+  }
+]
