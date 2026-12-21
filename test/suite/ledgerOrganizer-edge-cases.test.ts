@@ -30,14 +30,12 @@ suite("Ledger Organizer Edge Cases", () => {
     );
   });
 
-  test("Should handle content with only whitespace", () => {
+  test("Should reduce content with only whitespace to nothing", () => {
     const content = `   
         
    `;
 
-    const result = LedgerOrganizer.sortLedgerContent(content);
-    // Whitespace-only content should result in preserving the whitespace as comments
-    assert.ok(result.includes("   "), "Should preserve whitespace as comments");
+    assert.strictEqual(LedgerOrganizer.sortLedgerContent(content), "");
   });
 
   test("Should handle malformed dates gracefully", () => {

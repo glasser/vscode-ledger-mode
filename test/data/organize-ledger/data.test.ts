@@ -38,6 +38,13 @@ suite("Organize Ledger Data-Driven Tests", () => {
         `Test case ${testCase} failed.\nExpected:\n${JSON.stringify(expectedContent)}\nActual:\n${JSON.stringify(result)}`,
       );
 
+      // Sorting already-sorted content must change nothing
+      assert.strictEqual(
+        LedgerOrganizer.sortLedgerContent(result),
+        result,
+        `Test case ${testCase} is not stable when sorted twice`,
+      );
+
       // Close the document
       await vscode.commands.executeCommand(
         "workbench.action.closeActiveEditor",

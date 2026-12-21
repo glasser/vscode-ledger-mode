@@ -27,6 +27,14 @@ suite("Format Data-Driven Tests", () => {
         expectedContent,
         `Test case ${testCase} failed.\nExpected:\n${JSON.stringify(expectedContent)}\nActual:\n${JSON.stringify(actualContent)}`,
       );
+
+      // Formatting already-formatted content must change nothing, or
+      // format-on-save would keep rewriting the file.
+      assert.strictEqual(
+        LedgerOrganizer.formatLedgerContent(actualContent),
+        actualContent,
+        `Test case ${testCase} is not stable when formatted twice`,
+      );
     });
   });
 });

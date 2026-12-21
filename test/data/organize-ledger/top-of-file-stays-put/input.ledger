@@ -1,0 +1,12 @@
+; My ledger
+include archive.ledger
+account Assets:Checking
+
+; about the bakery
+2024-03-06 Bakery
+ Expenses:Dining  $5.00
+ Assets:Checking
+
+2024-03-05 Market
+ Expenses:Groceries  $80.00
+ Assets:Checking
