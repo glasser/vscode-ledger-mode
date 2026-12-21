@@ -178,11 +178,9 @@ export class TransactionParser {
     // Convert to templates with frequency and recency
     const templates: TransactionTemplate[] = [];
     for (const transactions of patternGroups.values()) {
-      const mostRecent = transactions.reduce((latest, current) =>
-        current.lineNumber > latest.lineNumber
-          ? current
-          : /* c8 ignore next */ latest,
-      );
+      // Transactions are collected in file order, so the last is the most
+      // recent example of the pattern.
+      const mostRecent = transactions[transactions.length - 1];
 
       templates.push({
         payee,
@@ -236,7 +234,6 @@ export class TransactionCompleter {
       transaction.payee,
       document,
     );
-    /* c8 ignore next 4 */
     if (templates.length === 0) {
       vscode.window.showInformationMessage(
         `No existing transactions found for payee: ${transaction.payee}`,
@@ -252,10 +249,7 @@ export class TransactionCompleter {
       // Show quick pick for multiple options
       const items = templates.map((template) => ({
         label: template.postings
-          .map(
-            (p) =>
-              `${p.account}${p.amount ? ` ${p.amount}` : /* c8 ignore next */ ""}`,
-          )
+          .map((p) => `${p.account}${p.amount ? ` ${p.amount}` : ""}`)
           .join(", "),
         detail: `Used ${template.frequency} times`,
         template,
@@ -269,7 +263,6 @@ export class TransactionCompleter {
         return false; // User cancelled
       }
 
-      /* c8 ignore next */
       selectedTemplate = selected.template;
     }
 

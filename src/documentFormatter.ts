@@ -25,12 +25,11 @@ export class LedgerDocumentFormatter
 
         return [vscode.TextEdit.replace(fullRange, organizedContent)];
       }
-      /* c8 ignore next 2 */
 
       return [];
-      /* c8 ignore next 6 */
     } catch (error) {
-      // Don't fail formatting - just log error
+      // The organizer refuses to return text it can't vouch for. Leave the
+      // document as it is rather than fail a save.
       console.error("Failed to format ledger document:", error);
       return [];
     }

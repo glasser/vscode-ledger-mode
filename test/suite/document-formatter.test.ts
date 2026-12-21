@@ -1,6 +1,10 @@
 import * as assert from "assert";
 import * as vscode from "vscode";
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
 import { LedgerOrganizer } from "../../src/ledgerOrganizer";
+import { LedgerDocumentFormatter } from "../../src/documentFormatter";
 
 suite("Document Formatter VSCode Integration Tests", function () {
   let document: vscode.TextDocument;
@@ -171,9 +175,6 @@ suite("Document Formatter VSCode Integration Tests", function () {
     this.timeout(5000);
 
     // Create a temporary .ledger file
-    const fs = require("fs");
-    const path = require("path");
-    const os = require("os");
 
     const tempDir = os.tmpdir();
     const testFile = path.join(tempDir, "test-format-command.ledger");
@@ -256,6 +257,45 @@ suite("Document Formatter VSCode Integration Tests", function () {
       if (fs.existsSync(testFile)) {
         fs.unlinkSync(testFile);
       }
+    }
+  });
+
+  test("Should make no edits to a document that is already formatted", async () => {
+    const formatter = new LedgerDocumentFormatter();
+    const formatted = LedgerOrganizer.formatLedgerContent(
+      "2024-01-01 Market\n Expenses:Groceries  $5\n Assets:Checking\n",
+    );
+    const doc = await vscode.workspace.openTextDocument({
+      content: formatted,
+      language: "ledger",
+    });
+
+    assert.deepStrictEqual(
+      await formatter.provideDocumentFormattingEdits(doc),
+      [],
+    );
+  });
+
+  test("Should leave the document alone if the organizer refuses", async () => {
+    const formatter = new LedgerDocumentFormatter();
+    const doc = await vscode.workspace.openTextDocument({
+      content: "2024-01-01 Market\n Expenses:Groceries  $5\n Assets:Checking\n",
+      language: "ledger",
+    });
+    const original = LedgerOrganizer.formatLedgerContent;
+    const originalError = console.error;
+    LedgerOrganizer.formatLedgerContent = () => {
+      throw new Error("content would not be preserved");
+    };
+    console.error = () => undefined;
+    try {
+      assert.deepStrictEqual(
+        await formatter.provideDocumentFormattingEdits(doc),
+        [],
+      );
+    } finally {
+      LedgerOrganizer.formatLedgerContent = original;
+      console.error = originalError;
     }
   });
 });
