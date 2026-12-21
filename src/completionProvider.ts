@@ -3,6 +3,7 @@
 
 import * as vscode from "vscode";
 import { completionCache } from "./completionCache";
+import { parseHeader } from "./ledgerSyntax";
 
 export function registerCompletionProviders(context: vscode.ExtensionContext) {
   // Register merchant/payee completion provider with more trigger characters
@@ -62,16 +63,12 @@ class PayeeCompletionProvider implements vscode.CompletionItemProvider {
     const line = document.lineAt(position);
     const lineText = line.text;
 
-    // Check if we're on a transaction line (starts with date)
-    const dateMatch = lineText.match(
-      /^(\d{4}[/-]\d{2}[/-]\d{2})(?:=\d{4}[/-]\d{2}[/-]\d{2})?\s*(\*|!)?\s*(?:\([^)]*\))?\s*/,
-    );
-    if (!dateMatch) {
+    // Only on a transaction header, with the cursor in the payee
+    const header = parseHeader(lineText);
+    if (!header) {
       return [];
     }
-
-    // Check if cursor is after the date/status/code part
-    const prefixLength = dateMatch[0].length;
+    const prefixLength = header.payeeStart;
     if (position.character < prefixLength) {
       return [];
     }

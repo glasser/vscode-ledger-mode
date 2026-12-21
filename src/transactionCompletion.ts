@@ -2,6 +2,7 @@
 // Analyzes existing transactions to suggest completions based on payee patterns
 
 import * as vscode from "vscode";
+import { isBlank, isIndented, parseHeader, parsePosting } from "./ledgerSyntax";
 
 /**
  * Process a comment by stripping patterns from it.
@@ -49,6 +50,8 @@ export interface ParsedTransaction {
   state?: "*" | "!";
   code?: string;
   payee: string;
+  /** Trailing note on the header line, starting at its `;`. */
+  comment?: string;
   postings: ParsedPosting[];
   lineNumber: number;
   firstLineAfterTransaction: number; // First line number after this transaction
@@ -74,36 +77,30 @@ export class TransactionParser {
     lineNumber: number,
     document: vscode.TextDocument,
   ): ParsedTransaction | null {
-    // Match transaction line: date [=effectiveDate] [state] [(code)] payee
-    const match = line.match(
-      /^(\d{4}[/-]\d{2}[/-]\d{2})(?:=(\d{4}[/-]\d{2}[/-]\d{2}))?\s*(\*|!)?\s*(?:\(([^)]+)\))?\s*(.+)$/,
-    );
-    if (!match) {
+    const header = parseHeader(line);
+    if (!header) {
       return null;
     }
 
-    const [, date, effectiveDate, state, code, payee] = match;
     const transaction: ParsedTransaction = {
-      date,
-      effectiveDate,
-      state: state as "*" | "!" | undefined,
-      code,
-      payee: payee.trim(),
+      date: header.date,
+      effectiveDate: header.effectiveDate,
+      state: header.status || undefined,
+      code: header.code,
+      payee: header.payee,
       postings: [],
       lineNumber,
-      firstLineAfterTransaction: lineNumber + 1, // Will be updated as we parse postings
+      firstLineAfterTransaction: lineNumber + 1, // Updated below
     };
+    if (header.comment) {
+      transaction.comment = header.comment;
+    }
 
-    // Parse following posting lines
+    // The transaction runs over the indented, non-blank lines that follow.
     let currentLine = lineNumber + 1;
     while (currentLine < document.lineCount) {
       const postingLine = document.lineAt(currentLine).text;
-
-      // Empty line or non-indented line ends the transaction
-      // NOTE: This correctly follows ledger syntax where blank lines terminate transactions.
-      // This is different from LedgerOrganizer which intentionally skips blank lines
-      // to clean up malformed files.
-      if (!postingLine.trim() || !postingLine.match(/^\s+/)) {
+      if (!isIndented(postingLine) || isBlank(postingLine)) {
         break;
       }
 
@@ -115,27 +112,20 @@ export class TransactionParser {
       currentLine++;
     }
 
-    // Update to point to first line after this transaction
     transaction.firstLineAfterTransaction = currentLine;
     return transaction;
   }
 
   static parsePosting(line: string): ParsedPosting | null {
-    // Match posting line: whitespace + optional state + account + optional amount + optional comment
-    // Allow optional trailing whitespace at end of line
-    const match = line.match(
-      /^\s+([*!]?)?\s*([^\s;]+(?:\s+[^\s;]+)*?)(?:\s{2,}([^;]+?))?(?:\s*(;.*))?\s*$/,
-    );
-    if (!match) {
+    const posting = parsePosting(line);
+    if (!posting) {
       return null;
     }
-
-    const [, state, account, amount, comment] = match;
     return {
-      account: account.trim(),
-      amount: amount?.trim(),
-      comment: comment?.trim(),
-      state: (state as "*" | "!" | "") || undefined,
+      account: posting.account,
+      amount: posting.amount,
+      comment: posting.comment,
+      state: posting.status || undefined,
     };
   }
 
@@ -307,6 +297,7 @@ export class TransactionCompleter {
       undefined, // No state marker - new transactions are unreconciled
       currentTransaction.code,
       template.payee,
+      currentTransaction.comment,
     );
 
     // Replace the current transaction line
@@ -399,6 +390,7 @@ export class TransactionCompleter {
     state?: "*" | "!",
     code?: string,
     payee?: string,
+    comment?: string,
   ): string {
     let line = date;
 
@@ -416,6 +408,10 @@ export class TransactionCompleter {
 
     if (payee) {
       line += ` ${payee}`;
+    }
+
+    if (comment) {
+      line += `  ${comment}`;
     }
 
     return line;
