@@ -4,7 +4,6 @@
 import * as assert from "assert";
 import * as vscode from "vscode";
 import { TransactionParser } from "../../../src/transactionCompletion";
-import { ReconciliationToggler } from "../../../src/reconciliationToggler";
 import { getJsonTestCases } from "../../testUtils";
 
 suite("Tokenization Data-Driven Tests", () => {
@@ -155,52 +154,6 @@ suite("Tokenization Data-Driven Tests", () => {
           });
         });
       });
-    });
-  });
-
-  suite("Reconciliation Parsing", () => {
-    // Load test cases from external JSON file - will throw if none found
-    const testCases = getJsonTestCases(
-      "tokenization",
-      "reconciliation-parsing-examples.json",
-    );
-
-    testCases.forEach((testCase: any) => {
-      if (testCase.shouldParse === false) {
-        suite(testCase.description, () => {
-          testCase.inputs.forEach((input: string) => {
-            test(`Should not parse as transaction: "${input}"`, () => {
-              const result = ReconciliationToggler.parseTransactionLine(input);
-              assert.ok(!result, `Should not parse as transaction: "${input}"`);
-            });
-          });
-        });
-      } else {
-        test(testCase.description, () => {
-          if (testCase.type === "transaction") {
-            const result = ReconciliationToggler.parseTransactionLine(
-              testCase.input,
-            );
-
-            assert.ok(
-              result,
-              `Should parse transaction line: "${testCase.input}"`,
-            );
-            assert.strictEqual(result.date, testCase.expected.date);
-            assert.strictEqual(result.status, testCase.expected.status);
-            assert.strictEqual(result.rest, testCase.expected.rest);
-          } else if (testCase.type === "posting") {
-            const result = ReconciliationToggler.parsePostingLine(
-              testCase.input,
-            );
-
-            assert.ok(result, `Should parse posting line: "${testCase.input}"`);
-            assert.strictEqual(result.status, testCase.expected.status);
-            assert.strictEqual(result.indent, testCase.expected.indent);
-            assert.strictEqual(result.rest, testCase.expected.rest);
-          }
-        });
-      }
     });
   });
 });

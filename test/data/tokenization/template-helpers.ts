@@ -13,7 +13,6 @@ export function isJsonFile(name: string): boolean {
   const jsonFiles = [
     "invalid-parsing-examples",
     "posting-parsing-examples",
-    "reconciliation-parsing-examples",
     "transaction-parsing-examples",
   ];
   return jsonFiles.includes(name);

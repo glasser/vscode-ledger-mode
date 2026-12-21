@@ -49,14 +49,20 @@ suite("ReconcileFileEditor", () => {
           `Result mismatch for ${testName}: got ${result}, expected ${testParams.expected_result}`,
         );
 
-        // If successful and there's an expected.ledger, check the output
+        // A successful update must produce expected.ledger; a refused one
+        // must leave the file exactly as it was.
+        const actualContent = fs.readFileSync(tempFile, "utf-8");
         const expectedPath = path.join(testCaseDir, "expected.ledger");
-        if (result && fs.existsSync(expectedPath)) {
-          const actualContent = fs.readFileSync(tempFile, "utf-8");
-          const expectedContent = fs.readFileSync(expectedPath, "utf-8");
+        if (!result) {
           assert.strictEqual(
             actualContent,
-            expectedContent,
+            inputContent,
+            `${testName} was refused but still changed the file`,
+          );
+        } else if (fs.existsSync(expectedPath)) {
+          assert.strictEqual(
+            actualContent,
+            fs.readFileSync(expectedPath, "utf-8"),
             `Output mismatch for ${testName}`,
           );
         }

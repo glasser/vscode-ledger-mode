@@ -1,0 +1,2 @@
+# Fixtures that test Windows line endings must keep them byte for byte
+test/data/reconcile-file-editor/windows_line_endings/*.ledger -text
