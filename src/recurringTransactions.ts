@@ -22,7 +22,7 @@ interface RecurringTransaction {
 
 interface ParsedPeriod {
   value: number;
-  unit: string;
+  unit: "y" | "m" | "w" | "d";
 }
 
 const RECUR_NOTE = /;\s*RECUR:(\d+)([ymwd])/;
@@ -128,7 +128,8 @@ export class RecurringTransactionProcessor {
     const match = period.match(/^(\d+)([ymwd])$/)!;
     return {
       value: parseInt(match[1], 10),
-      unit: match[2],
+      // The pattern above allows only these four letters.
+      unit: match[2] as ParsedPeriod["unit"],
     };
   }
 
@@ -167,11 +168,6 @@ export class RecurringTransactionProcessor {
 
         return new Date(year + period.value, month, day);
       }
-      /* c8 ignore start - period.unit always comes from RECUR_NOTE, whose
-         capture only ever produces "y", "m", "w", or "d" */
-      default:
-        throw new Error(`Unknown period unit: ${period.unit}`);
-      /* c8 ignore stop */
     }
   }
 

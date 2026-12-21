@@ -1,0 +1,4 @@
+{
+  "description": "A cleared transaction now has only one cleared posting",
+  "error": "changed the meaning of a transaction"
+}

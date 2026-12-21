@@ -200,12 +200,10 @@ export class LedgerOrganizer {
   /**
    * A last line of defence against losing or corrupting data: organizing may
    * only change whitespace, the order of transactions, and where status
-   * markers are written.
+   * markers are written. Throws if `organized` differs from `original` in
+   * any other way, which would mean the organizer has a bug.
    */
-  private static validateContentPreserved(
-    original: string,
-    organized: string,
-  ): void {
+  static validateContentPreserved(original: string, organized: string): void {
     // The same characters must be present, ignoring whitespace and the
     // status markers that may move between a header and its postings.
     const characters = (text: string) =>
@@ -216,7 +214,6 @@ export class LedgerOrganizer {
     const meanings = (text: string) =>
       this.transactionMeanings(text.split("\n")).sort().join("\n\n");
 
-    /* c8 ignore start - only reachable if the organizer has a bug */
     if (characters(original) !== characters(organized)) {
       throw new Error(
         "Content validation failed: organizing would have changed more " +
@@ -229,7 +226,6 @@ export class LedgerOrganizer {
           "meaning of a transaction.",
       );
     }
-    /* c8 ignore stop */
   }
 
   private static transactionMeanings(lines: string[]): string[] {

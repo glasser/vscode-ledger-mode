@@ -160,6 +160,20 @@ const templateConfigs: TemplateConfig[] = [
     dataDir: "ledger-syntax",
   },
   {
+    name: "organize-validation",
+    title: "Organize Validation",
+    description:
+      "The check that organized text says the same thing as the original",
+    dataDir: "organize-validation",
+  },
+  {
+    name: "reconcile-emacs-output",
+    title: "Reconcile Emacs Output",
+    description:
+      "Reading ledger's emacs report, and reporting output that can't be read",
+    dataDir: "reconcile-emacs-output",
+  },
+  {
     name: "reconcile-balance-parser",
     title: "Reconcile Balance Parser",
     description: "Reading the target balance typed into the reconcile view",

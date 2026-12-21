@@ -1,0 +1,4 @@
+{
+  "description": "A cleared transaction has become uncleared",
+  "error": "changed the meaning of a transaction"
+}
