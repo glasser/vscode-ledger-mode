@@ -1,9 +1,8 @@
-// Tests for the enhanced date insertion command with prompt and smart positioning
-// Ensures the command prompts for dates, finds correct position, and inserts at proper location
+// Tests for finding where a date belongs in a ledger file
+// (the Insert Date command itself is tested in test/data/insert-date)
 
 import * as assert from "assert";
-import * as vscode from "vscode";
-import { findDatePosition } from "../../src/commands";
+import { findDatePosition } from "../../src/ledgerDates";
 
 suite("Enhanced Date Insertion Tests", () => {
   suite("findDatePosition Unit Tests", () => {
@@ -98,42 +97,5 @@ suite("Enhanced Date Insertion Tests", () => {
       // Should be at line 2 (the blank line before future transaction)
       assert.strictEqual(position, 2);
     });
-  });
-
-  suite("Insert Date with Prompt Integration Tests", () => {
-    let document: vscode.TextDocument;
-
-    suiteSetup(async () => {
-      // Ensure extension is activated
-      const extension = vscode.extensions.getExtension("glasser.ledger-mode");
-      if (extension && !extension.isActive) {
-        await extension.activate();
-      }
-
-      // Create a new document
-      document = await vscode.workspace.openTextDocument({
-        content: "",
-        language: "ledger",
-      });
-      await vscode.window.showTextDocument(document);
-    });
-
-    suiteTeardown(async () => {
-      // Close the document
-      await vscode.commands.executeCommand(
-        "workbench.action.closeActiveEditor",
-      );
-    });
-
-    test("Enhanced insert date command should be registered", async () => {
-      const commands = await vscode.commands.getCommands();
-      assert.ok(
-        commands.includes("ledger.insertDate"),
-        "ledger.insertDate command should be registered",
-      );
-    });
-
-    // Note: We can't easily test the actual user input prompt in automated tests,
-    // but we can test the core functionality with mocked input
   });
 });

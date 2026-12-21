@@ -11,7 +11,9 @@ suite("Now Marker Data-Driven Tests", () => {
   let nowMarkerProvider: NowMarkerProvider;
 
   setup(() => {
-    nowMarkerProvider = new NowMarkerProvider(new Date("2015-12-23T10:00:00"));
+    nowMarkerProvider = new NowMarkerProvider(
+      () => new Date("2015-12-23T10:00:00"),
+    );
   });
 
   teardown(() => {
@@ -33,8 +35,8 @@ suite("Now Marker Data-Driven Tests", () => {
         content,
         language: "ledger",
       });
-      await vscode.window.showTextDocument(document);
-      nowMarkerProvider.jumpToNow();
+      const editor = await vscode.window.showTextDocument(document);
+      nowMarkerProvider.jumpToNow(editor);
       assert.equal(
         vscode.window.activeTextEditor?.selection.active.line,
         // Subtract one because humans (and VSCode's display) thinks in 1-based lines.

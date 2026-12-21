@@ -2,16 +2,19 @@
 // Shows where current date would go without modifying file content
 
 import * as vscode from "vscode";
-import { findDatePosition } from "./commands";
+import { findDatePosition, msUntilNextDay } from "./ledgerDates";
+
+/** How long typing must pause before the marker is placed again. */
+const TYPING_DEBOUNCE_MS = 150;
 
 export class NowMarkerProvider {
   private decorationType: vscode.TextEditorDecorationType;
   private disposables: vscode.Disposable[] = [];
-  private currentDateOverrideForTesting: Date | null = null;
+  private typingTimer: NodeJS.Timeout | undefined;
+  private midnightTimer: NodeJS.Timeout | undefined;
 
-  constructor(currentDateOverrideForTesting?: Date) {
-    this.currentDateOverrideForTesting = currentDateOverrideForTesting ?? null;
-
+  /** @param today - what day it is (replaced in tests) */
+  constructor(private today: () => Date = () => new Date()) {
     // Create decoration type for the "now" marker.
     // The label gets its own foreground/background pair (designed by VSCode
     // to be legible together in every theme) rather than relying on the
@@ -32,86 +35,77 @@ export class NowMarkerProvider {
       rangeBehavior: vscode.DecorationRangeBehavior.OpenOpen,
     });
 
-    // Update decorations when active editor changes
     this.disposables.push(
       vscode.window.onDidChangeActiveTextEditor(() => {
         this.updateDecorations();
       }),
-    );
 
-    // Update decorations when document content changes
-    this.disposables.push(
+      // Finding the position reads the whole file, so while typing wait
+      // for a pause. Until then VSCode moves the marker with its line.
       vscode.workspace.onDidChangeTextDocument((event) => {
         if (event.document === vscode.window.activeTextEditor?.document) {
-          this.updateDecorations();
+          clearTimeout(this.typingTimer);
+          this.typingTimer = setTimeout(
+            () => this.updateDecorations(),
+            TYPING_DEBOUNCE_MS,
+          );
         }
       }),
     );
 
-    // Initial update
     this.updateDecorations();
+    this.scheduleMidnightUpdate();
   }
 
-  private updateDecorations(): void {
+  // "Now" moves when the day changes, even if nothing else happens.
+  private scheduleMidnightUpdate(): void {
+    this.midnightTimer = setTimeout(
+      () => {
+        this.updateDecorations();
+        this.scheduleMidnightUpdate();
+      },
+      // A little past midnight, so the clock has certainly rolled over
+      msUntilNextDay(this.today()) + 1000,
+    );
+    // Never keep the process alive just for this
+    this.midnightTimer.unref();
+  }
+
+  /** Places the marker in the active editor, if it shows a ledger file. */
+  updateDecorations(): void {
     const editor = vscode.window.activeTextEditor;
     if (!editor || editor.document.languageId !== "ledger") {
       return;
     }
 
-    const nowLineNumber = this.findNowPosition(editor.document);
-
-    // findNowPosition never actually returns null (see its own ignored
-    // fallback), so the empty-decorations case below is defensive only.
-    const decorations: vscode.DecorationOptions[] =
-      nowLineNumber !== null
-        ? [{ range: new vscode.Range(nowLineNumber, 0, nowLineNumber, 0) }]
-        : /* c8 ignore next */ [];
-
-    editor.setDecorations(this.decorationType, decorations);
+    const line = this.findNowPosition(editor.document);
+    editor.setDecorations(this.decorationType, [
+      { range: new vscode.Range(line, 0, line, 0) },
+    ]);
   }
 
-  private findNowPosition(document: vscode.TextDocument): number | null {
-    const content = document.getText();
-    const today = this.currentDateOverrideForTesting ?? new Date();
-    const position = findDatePosition(content, today);
-
-    // Convert from insertion position to display position
-    // If inserting at end of file, show marker on last line instead
-    const lines = content.split("\n");
-    if (position >= lines.length) {
-      return lines.length > 0 ? lines.length - 1 : /* c8 ignore next */ null;
-    }
-
-    return position;
+  /** The line today's transactions would start on (the last line at most). */
+  findNowPosition(document: vscode.TextDocument): number {
+    const position = findDatePosition(document.getText(), this.today());
+    return Math.min(position, document.lineCount - 1);
   }
 
-  public jumpToNow(): void {
-    const editor = vscode.window.activeTextEditor;
-    /* c8 ignore next 4 */
-    if (!editor || editor.document.languageId !== "ledger") {
-      vscode.window.showErrorMessage("No active Ledger file");
-      return;
-    }
-
-    const nowLineNumber = this.findNowPosition(editor.document);
-
-    if (nowLineNumber !== null) {
-      const position = new vscode.Position(nowLineNumber, 0);
-      editor.selection = new vscode.Selection(position, position);
-      editor.revealRange(
-        new vscode.Range(position, position),
-        vscode.TextEditorRevealType.InCenter,
-      );
-      vscode.window.showInformationMessage("Jumped to current date position");
-      /* c8 ignore next 5 */
-    } else {
-      vscode.window.showInformationMessage(
-        "No position found for current date",
-      );
-    }
+  public jumpToNow(editor: vscode.TextEditor): void {
+    const position = new vscode.Position(
+      this.findNowPosition(editor.document),
+      0,
+    );
+    editor.selection = new vscode.Selection(position, position);
+    editor.revealRange(
+      new vscode.Range(position, position),
+      vscode.TextEditorRevealType.InCenter,
+    );
+    vscode.window.showInformationMessage("Jumped to current date position");
   }
 
   public dispose(): void {
+    clearTimeout(this.typingTimer);
+    clearTimeout(this.midnightTimer);
     this.decorationType.dispose();
     this.disposables.forEach((d) => d.dispose());
   }

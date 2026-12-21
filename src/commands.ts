@@ -7,538 +7,248 @@ import { TransactionCompleter } from "./transactionCompletion";
 import { LedgerOrganizer } from "./ledgerOrganizer";
 import { NowMarkerProvider } from "./nowMarker";
 import { ReconciliationToggler } from "./reconciliationToggler";
-const chrono = require("chrono-node");
 import { RecurringTransactionProcessor } from "./recurringTransactions";
 import { ReconcileViewProvider } from "./reconcileView";
-import { parseLeadingDate } from "./ledgerSyntax";
+import {
+  describeDate,
+  parseDateString,
+  planDateInsertion,
+} from "./ledgerDates";
 
-export function formatDateForLedger(date?: Date): string {
-  const today = date || new Date();
-  const year = today.getFullYear();
-  const month = String(today.getMonth() + 1).padStart(2, "0");
-  const day = String(today.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day} `;
-}
-
-export function parseDateString(
-  input: string,
-  referenceDate?: Date,
-): Date | null {
-  if (!input || input.trim() === "") {
-    return null;
-  }
-
-  const trimmed = input.trim();
-
-  // Check if input is a single integer (day of month)
-  if (/^\d{1,2}$/.test(trimmed)) {
-    const dayOfMonth = parseInt(trimmed, 10);
-
-    // Validate day is in valid range
-    if (dayOfMonth >= 1 && dayOfMonth <= 31) {
-      const today = referenceDate || new Date();
-      const currentYear = today.getFullYear();
-      const currentMonth = today.getMonth();
-
-      // Find the most recent occurrence of this day
-      let candidateYear = currentYear;
-      let candidateMonth = currentMonth;
-
-      // First try current month
-      let candidateDate = new Date(candidateYear, candidateMonth, dayOfMonth);
-
-      // If the day is in the future this month, or if the day doesn't exist (overflow), go back
-      // Use date-only comparison to avoid time-of-day issues
-      const todayDate = today.getDate();
-      if (dayOfMonth > todayDate || candidateDate.getDate() !== dayOfMonth) {
-        candidateMonth--;
-        candidateDate = new Date(candidateYear, candidateMonth, dayOfMonth);
-      }
-
-      // Keep going back until we find a valid month with this day.
-      // The Date constructor normalizes negative months by borrowing from
-      // the year on its own, so no manual month/year wraparound is needed.
-      let attempts = 0;
-      while (candidateDate.getDate() !== dayOfMonth && attempts < 12) {
-        candidateMonth--;
-        candidateDate = new Date(candidateYear, candidateMonth, dayOfMonth);
-        attempts++;
-      }
-
-      /* c8 ignore start - every day-of-month 1-31 exists in some month
-         within any 12-month window, so this can't actually happen */
-      if (candidateDate.getDate() !== dayOfMonth) {
-        return null;
-      }
-      /* c8 ignore stop */
-
-      return candidateDate;
+/**
+ * Registers a command that works on the active ledger file. Anything it
+ * throws is shown to the user as "`failure`: reason".
+ */
+function registerLedgerCommand(
+  command: string,
+  failure: string,
+  run: (editor: vscode.TextEditor) => Promise<unknown> | unknown,
+): vscode.Disposable {
+  return vscode.commands.registerCommand(command, async () => {
+    const editor = vscode.window.activeTextEditor;
+    if (!editor || editor.document.languageId !== "ledger") {
+      vscode.window.showErrorMessage("No active Ledger file");
+      return;
     }
-  }
 
-  // Use chrono-node for natural language date parsing
-  const results = chrono.parseDate(trimmed, referenceDate);
-
-  if (results) {
-    return results;
-  }
-
-  return null;
-}
-
-function startOfDay(date: Date): Date {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-}
-
-export function findDatePosition(content: string, targetDate: Date): number {
-  const lines = content.split("\n");
-  const target = startOfDay(targetDate);
-
-  // Find the position where target date would go
-  for (let i = 0; i < lines.length; i++) {
-    const lineDate = parseLeadingDate(lines[i]);
-
-    if (lineDate) {
-      // If we find a date that's after target, insert before this line
-      if (lineDate > target) {
-        // Prefer the blank line before the transaction
-        if (i > 0 && lines[i - 1].trim() === "") {
-          return i - 1;
-        }
-        return i;
-      }
+    try {
+      await run(editor);
+    } catch (error) {
+      vscode.window.showErrorMessage(`${failure}: ${error}`);
     }
+  });
+}
+
+/**
+ * Asks for a date, showing what the input means as it is typed. Empty
+ * input means `whenEmpty()`. Returns undefined if the prompt is cancelled.
+ */
+async function promptForDate(options: {
+  prompt: string;
+  placeHolder: string;
+  /** Starts the preview: "Will insert", "Will generate up to". */
+  preview: string;
+  /** What to suggest when the input can't be understood. */
+  examples: string;
+  whenEmpty: () => Date;
+}): Promise<Date | undefined> {
+  const resolve = (value: string) =>
+    value.trim() === "" ? options.whenEmpty() : parseDateString(value);
+
+  const input = await vscode.window.showInputBox({
+    prompt: options.prompt,
+    placeHolder: options.placeHolder,
+    validateInput: (value: string) => {
+      const date = resolve(value);
+      return date
+        ? {
+            severity: vscode.InputBoxValidationSeverity.Info,
+            message: `${options.preview}: ${describeDate(date)}`,
+          }
+        : {
+            severity: vscode.InputBoxValidationSeverity.Error,
+            message: `Invalid date format. Try ${options.examples}`,
+          };
+    },
+  });
+  if (input === undefined) {
+    return undefined;
   }
 
-  // If all dates are in the past, insert at the end
-  return content.endsWith("\n") ? lines.length - 1 : lines.length;
+  const date = resolve(input);
+  if (!date) {
+    throw new Error("Invalid date format");
+  }
+  return date;
+}
+
+/** Replaces the document's text. False if it is already `content`. */
+async function replaceDocument(
+  editor: vscode.TextEditor,
+  content: string,
+): Promise<boolean> {
+  const original = editor.document.getText();
+  if (content === original) {
+    return false;
+  }
+  const fullRange = new vscode.Range(
+    editor.document.positionAt(0),
+    editor.document.positionAt(original.length),
+  );
+  await editor.edit((editBuilder) => editBuilder.replace(fullRange, content));
+  return true;
 }
 
 export function registerCommands(
   context: vscode.ExtensionContext,
-  nowMarkerProvider?: NowMarkerProvider,
+  nowMarkerProvider: NowMarkerProvider,
 ) {
   const balanceReportProvider = new BalanceReportViewProvider(context);
+  const reconcileViewProvider = new ReconcileViewProvider(context);
 
-  // Register balance report command
-  const balanceCommand = vscode.commands.registerCommand(
-    "ledger.showBalanceReport",
-    async () => {
-      const activeEditor = vscode.window.activeTextEditor;
-      /* c8 ignore next 4 */
-      if (!activeEditor || activeEditor.document.languageId !== "ledger") {
-        vscode.window.showErrorMessage("No active Ledger file");
-        return;
-      }
+  // Load each ledger file's account list in the background, so the
+  // reconcile view can offer it at once
+  const warmAccounts = (document: vscode.TextDocument) => {
+    if (document.languageId === "ledger" && document.uri.scheme === "file") {
+      void reconcileViewProvider.warmCache(document.fileName);
+    }
+  };
+  vscode.workspace.textDocuments.forEach(warmAccounts);
 
-      try {
-        await balanceReportProvider.show(activeEditor.document.fileName);
-        /* c8 ignore start - show() already handles its own errors; this
-           outer catch is a defensive last resort */
-      } catch (error) {
-        vscode.window.showErrorMessage(
-          `Failed to generate balance report: ${error}`,
-        );
-      }
-      /* c8 ignore stop */
-    },
-  );
+  context.subscriptions.push(
+    vscode.workspace.onDidOpenTextDocument(warmAccounts),
 
-  // Register transaction completion command
-  const transactionCompletionCommand = vscode.commands.registerCommand(
-    "ledger.completeTransaction",
-    async () => {
-      const activeEditor = vscode.window.activeTextEditor;
-      /* c8 ignore next 4 */
-      if (!activeEditor || activeEditor.document.languageId !== "ledger") {
-        vscode.window.showErrorMessage("No active Ledger file");
-        return;
-      }
+    registerLedgerCommand(
+      "ledger.showBalanceReport",
+      "Failed to generate balance report",
+      (editor) => balanceReportProvider.show(editor.document.fileName),
+    ),
 
-      try {
+    registerLedgerCommand(
+      "ledger.completeTransaction",
+      "Failed to complete transaction",
+      async (editor) => {
         const success = await TransactionCompleter.completeTransaction(
-          activeEditor.document,
-          activeEditor.selection.active,
+          editor.document,
+          editor.selection.active,
         );
-
-        /* c8 ignore next 3 */
         if (success) {
           vscode.window.showInformationMessage("Transaction completed");
         }
-        /* c8 ignore start - completeTransaction already handles its own
-           errors; this outer catch is a defensive last resort */
-      } catch (error) {
-        vscode.window.showErrorMessage(
-          `Failed to complete transaction: ${error}`,
-        );
-      }
-      /* c8 ignore stop */
-    },
-  );
+      },
+    ),
 
-  // Register date insertion command with prompt and smart positioning
-  const insertDateCommand = vscode.commands.registerCommand(
-    "ledger.insertDate",
-    /* c8 ignore start */
-    async () => {
-      const activeEditor = vscode.window.activeTextEditor;
-      if (!activeEditor || activeEditor.document.languageId !== "ledger") {
-        vscode.window.showErrorMessage("No active Ledger file");
-        return;
-      }
-
-      try {
-        // Prompt user for date input
-        const dateInput = await vscode.window.showInputBox({
+    // Starts a new transaction at the right place for its date
+    registerLedgerCommand(
+      "ledger.insertDate",
+      "Failed to insert date",
+      async (editor) => {
+        const targetDate = await promptForDate({
           prompt:
             "Enter date (natural language supported: 'last wednesday', '3 days ago', '2024-01-15', or just '15' for most recent 15th) or press Enter for today",
           placeHolder: "today",
-          validateInput: (value: string) => {
-            // If empty, show today preview as info
-            if (!value || value.trim() === "") {
-              const today = new Date();
-              const dayName = today.toLocaleDateString("en-US", {
-                weekday: "long",
-              });
-              return {
-                severity: vscode.InputBoxValidationSeverity.Info,
-                message: `Will insert: ${formatDateForLedger(today).trim()} (${dayName})`,
-              };
-            }
-
-            const parsed = parseDateString(value);
-            if (!parsed) {
-              return {
-                severity: vscode.InputBoxValidationSeverity.Error,
-                message:
-                  "Invalid date format. Try natural language like 'last monday', 'yesterday', or specific dates like '2024-01-15'",
-              };
-            }
-
-            // Show preview for valid dates as info
-            const dayName = parsed.toLocaleDateString("en-US", {
-              weekday: "long",
-            });
-            return {
-              severity: vscode.InputBoxValidationSeverity.Info,
-              message: `Will insert: ${formatDateForLedger(parsed).trim()} (${dayName})`,
-            };
-          },
+          preview: "Will insert",
+          examples:
+            "natural language like 'last monday', 'yesterday', or specific dates like '2024-01-15'",
+          whenEmpty: () => new Date(),
         });
-
-        if (dateInput === undefined) {
-          // User cancelled
+        if (!targetDate) {
           return;
         }
 
-        // If empty input, default to today
-        let targetDate: Date;
-        if (!dateInput || dateInput.trim() === "") {
-          targetDate = new Date();
-        } else {
-          const parsed = parseDateString(dateInput);
-          if (!parsed) {
-            /* c8 ignore next 2 */
-            vscode.window.showErrorMessage("Invalid date format");
-            return;
-          }
-          targetDate = parsed;
-        }
-
-        const content = activeEditor.document.getText();
-        const lines = content.split("\n");
-        const targetLineNumber = findDatePosition(content, targetDate);
-        const dateString = formatDateForLedger(targetDate);
-
-        // Determine what to insert based on surrounding content
-        let insertText = dateString;
-        let blankLinesBefore = 0;
-
-        // Add blank line before if the previous line isn't already blank
-        if (
-          targetLineNumber > 0 &&
-          (targetLineNumber >= lines.length ||
-            lines[targetLineNumber - 1].trim() !== "")
-        ) {
-          insertText = "\n" + insertText;
-          blankLinesBefore = 1;
-        }
-
-        // Add blank line after only if there's content following and it's not already blank
-        if (
-          targetLineNumber < lines.length &&
-          lines[targetLineNumber] &&
-          lines[targetLineNumber].trim() !== ""
-        ) {
-          // Next line has content - add blank line after (two newlines: end line + blank line)
-          insertText = insertText + "\n\n";
-        } else {
-          // At end of file or next line is already blank - just end the current line
-          insertText = insertText + "\n";
-        }
-
-        // Move cursor to the target position and insert the date with proper spacing
-        const targetPosition = new vscode.Position(targetLineNumber, 0);
-
-        await activeEditor.edit((editBuilder) => {
-          editBuilder.insert(targetPosition, insertText);
+        const insertion = planDateInsertion(
+          editor.document.getText(),
+          targetDate,
+        );
+        await editor.edit((editBuilder) => {
+          editBuilder.insert(
+            new vscode.Position(insertion.line, insertion.character),
+            insertion.text,
+          );
         });
 
-        // Move cursor to after the space after the date
-        // When inserting at end of file, the actual line number will be different
-        const actualLineNumber =
-          targetLineNumber >= lines.length
-            ? lines.length + blankLinesBefore
-            : targetLineNumber + blankLinesBefore;
-        const newPosition = new vscode.Position(
-          actualLineNumber,
-          dateString.length, // This positions after the trailing space
+        // Put the cursor after the date, ready for the payee
+        const cursor = new vscode.Position(
+          insertion.cursorLine,
+          insertion.cursorCharacter,
         );
-        activeEditor.selection = new vscode.Selection(newPosition, newPosition);
-
-        // Reveal the position in the editor
-        activeEditor.revealRange(
-          new vscode.Range(newPosition, newPosition),
+        editor.selection = new vscode.Selection(cursor, cursor);
+        editor.revealRange(
+          new vscode.Range(cursor, cursor),
           vscode.TextEditorRevealType.InCenter,
         );
-
-        // Trigger completion for payee names
         await vscode.commands.executeCommand("editor.action.triggerSuggest");
-      } catch (error) {
-        vscode.window.showErrorMessage(`Failed to insert date: ${error}`);
-      }
-    },
-    /* c8 ignore stop */
-  );
+      },
+    ),
 
-  // Register sort file command
-  const sortFileCommand = vscode.commands.registerCommand(
-    "ledger.sortFile",
-    async () => {
-      const activeEditor = vscode.window.activeTextEditor;
-      /* c8 ignore next 4 */
-      if (!activeEditor || activeEditor.document.languageId !== "ledger") {
-        vscode.window.showErrorMessage("No active Ledger file");
-        return;
-      }
-
-      try {
-        const originalContent = activeEditor.document.getText();
-        const sortedContent =
-          LedgerOrganizer.sortLedgerContent(originalContent);
-
-        if (sortedContent !== originalContent) {
-          const fullRange = new vscode.Range(
-            activeEditor.document.positionAt(0),
-            activeEditor.document.positionAt(originalContent.length),
-          );
-
-          await activeEditor.edit((editBuilder) => {
-            editBuilder.replace(fullRange, sortedContent);
-          });
-
-          vscode.window.showInformationMessage(
-            "Ledger file sorted and formatted",
-          );
-          /* c8 ignore next 3 */
-        } else {
-          vscode.window.showInformationMessage("Ledger file is already sorted");
-        }
-        /* c8 ignore next 4 */
-      } catch (error) {
-        vscode.window.showErrorMessage(`Failed to sort ledger file: ${error}`);
-      }
-    },
-  );
-
-  // Register jump to now command
-  const jumpToNowCommand = vscode.commands.registerCommand(
-    "ledger.jumpToNow",
-    async () => {
-      /* c8 ignore start - nowMarkerProvider is always constructed and
-         passed in by activate(); the else branch is a defensive fallback */
-      if (nowMarkerProvider) {
-        nowMarkerProvider.jumpToNow();
-      } else {
-        vscode.window.showErrorMessage("Now marker provider not available");
-      }
-      /* c8 ignore stop */
-    },
-  );
-
-  // Register toggle reconciliation command
-  const toggleReconciliationCommand = vscode.commands.registerCommand(
-    "ledger.toggleReconciliation",
-    async () => {
-      const activeEditor = vscode.window.activeTextEditor;
-      /* c8 ignore next 4 */
-      if (!activeEditor || activeEditor.document.languageId !== "ledger") {
-        vscode.window.showErrorMessage("No active Ledger file");
-        return;
-      }
-
-      try {
-        await ReconciliationToggler.toggleAtCursor(activeEditor);
-        /* c8 ignore start - toggleAtCursor already handles its own errors;
-           this outer catch is a defensive last resort */
-      } catch (error) {
-        vscode.window.showErrorMessage(
-          `Failed to toggle reconciliation: ${error}`,
+    registerLedgerCommand(
+      "ledger.sortFile",
+      "Failed to sort ledger file",
+      async (editor) => {
+        const changed = await replaceDocument(
+          editor,
+          LedgerOrganizer.sortLedgerContent(editor.document.getText()),
         );
-      }
-      /* c8 ignore stop */
-    },
-  );
-
-  // Register reconcile view command
-  const reconcileViewProvider = new ReconcileViewProvider(context);
-
-  // Warm the account cache for any already-open ledger files
-  /* c8 ignore start - depends on a ledger file already being open at the
-     moment the extension activates, which the test harness doesn't control */
-  for (const document of vscode.workspace.textDocuments) {
-    if (document.languageId === "ledger") {
-      reconcileViewProvider.warmCache(document.fileName);
-    }
-  }
-  /* c8 ignore stop */
-
-  const reconcileViewCommand = vscode.commands.registerCommand(
-    "ledger.reconcile",
-    async () => {
-      const activeEditor = vscode.window.activeTextEditor;
-      /* c8 ignore next 4 */
-      if (!activeEditor || activeEditor.document.languageId !== "ledger") {
-        vscode.window.showErrorMessage("No active Ledger file");
-        return;
-      }
-
-      try {
-        await reconcileViewProvider.show(activeEditor.document.fileName);
-        /* c8 ignore start - show() already handles its own errors; this
-           outer catch is a defensive last resort */
-      } catch (error) {
-        vscode.window.showErrorMessage(
-          `Failed to open reconcile view: ${error}`,
+        vscode.window.showInformationMessage(
+          changed
+            ? "Ledger file sorted and formatted"
+            : "Ledger file is already sorted",
         );
-      }
-      /* c8 ignore stop */
-    },
-  );
+      },
+    ),
 
-  // Register recurring transactions command
-  const recurringTransactionsCommand = vscode.commands.registerCommand(
-    "ledger.generateRecurringTransactions",
-    /* c8 ignore start - prompts for user input via showInputBox, which
-       can't be simulated in automated tests (same as insertDateCommand) */
-    async () => {
-      const activeEditor = vscode.window.activeTextEditor;
-      if (!activeEditor || activeEditor.document.languageId !== "ledger") {
-        vscode.window.showErrorMessage("No active Ledger file");
-        return;
-      }
+    registerLedgerCommand(
+      "ledger.jumpToNow",
+      "Failed to jump to now",
+      (editor) => nowMarkerProvider.jumpToNow(editor),
+    ),
 
-      try {
-        // Prompt user for target date (similar to insertDate)
-        const dateInput = await vscode.window.showInputBox({
+    registerLedgerCommand(
+      "ledger.toggleReconciliation",
+      "Failed to toggle reconciliation",
+      (editor) => ReconciliationToggler.toggleAtCursor(editor),
+    ),
+
+    registerLedgerCommand(
+      "ledger.reconcile",
+      "Failed to open reconcile view",
+      (editor) => reconcileViewProvider.show(editor.document.fileName),
+    ),
+
+    registerLedgerCommand(
+      "ledger.generateRecurringTransactions",
+      "Failed to generate recurring transactions",
+      async (editor) => {
+        const targetDate = await promptForDate({
           prompt:
             "Generate recurring transactions up to date (natural language supported: 'next month', '2024-12-31') or press Enter for two months from today",
           placeHolder: "two months from today",
-          validateInput: (value: string) => {
-            // If empty, show two months from today preview as info
-            if (!value || value.trim() === "") {
-              const twoMonthsFromToday = new Date();
-              twoMonthsFromToday.setMonth(twoMonthsFromToday.getMonth() + 2);
-              const dayName = twoMonthsFromToday.toLocaleDateString("en-US", {
-                weekday: "long",
-              });
-              return {
-                severity: vscode.InputBoxValidationSeverity.Info,
-                message: `Will generate up to: ${formatDateForLedger(twoMonthsFromToday).trim()} (${dayName})`,
-              };
-            }
-
-            const parsed = parseDateString(value);
-            if (!parsed) {
-              return {
-                severity: vscode.InputBoxValidationSeverity.Error,
-                message:
-                  "Invalid date format. Try natural language like 'next month', 'end of year', or specific dates like '2024-12-31'",
-              };
-            }
-
-            // Show preview for valid dates as info
-            const dayName = parsed.toLocaleDateString("en-US", {
-              weekday: "long",
-            });
-            return {
-              severity: vscode.InputBoxValidationSeverity.Info,
-              message: `Will generate up to: ${formatDateForLedger(parsed).trim()} (${dayName})`,
-            };
+          preview: "Will generate up to",
+          examples:
+            "natural language like 'next month', 'end of year', or specific dates like '2024-12-31'",
+          whenEmpty: () => {
+            const twoMonthsFromToday = new Date();
+            twoMonthsFromToday.setMonth(twoMonthsFromToday.getMonth() + 2);
+            return twoMonthsFromToday;
           },
         });
-
-        if (dateInput === undefined) {
-          // User cancelled
+        if (!targetDate) {
           return;
         }
 
-        // If empty input, default to two months from today
-        let targetDate: Date;
-        if (!dateInput || dateInput.trim() === "") {
-          targetDate = new Date();
-          targetDate.setMonth(targetDate.getMonth() + 2);
-        } else {
-          const parsed = parseDateString(dateInput);
-          if (!parsed) {
-            vscode.window.showErrorMessage("Invalid date format");
-            return;
-          }
-          targetDate = parsed;
-        }
-
-        const content = activeEditor.document.getText();
-        const processor = new RecurringTransactionProcessor();
-        const result = await processor.processRecurringTransactions(
-          content,
-          targetDate,
+        const changed = await replaceDocument(
+          editor,
+          await new RecurringTransactionProcessor().processRecurringTransactions(
+            editor.document.getText(),
+            targetDate,
+          ),
         );
-
-        if (result !== content) {
-          const fullRange = new vscode.Range(
-            activeEditor.document.positionAt(0),
-            activeEditor.document.positionAt(content.length),
-          );
-
-          await activeEditor.edit((editBuilder) => {
-            editBuilder.replace(fullRange, result);
-          });
-
-          vscode.window.showInformationMessage(
-            "Recurring transactions generated successfully",
-          );
-        } else {
-          vscode.window.showInformationMessage(
-            "No recurring transactions found or all are already up to date",
-          );
-        }
-      } catch (error) {
-        vscode.window.showErrorMessage(
-          `Failed to generate recurring transactions: ${error}`,
+        vscode.window.showInformationMessage(
+          changed
+            ? "Recurring transactions generated successfully"
+            : "No recurring transactions found or all are already up to date",
         );
-      }
-    },
-    /* c8 ignore stop */
-  );
-
-  context.subscriptions.push(
-    balanceCommand,
-    transactionCompletionCommand,
-    insertDateCommand,
-    sortFileCommand,
-    jumpToNowCommand,
-    toggleReconciliationCommand,
-    reconcileViewCommand,
-    recurringTransactionsCommand,
+      },
+    ),
   );
 }

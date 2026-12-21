@@ -3,7 +3,7 @@ import * as assert from "assert";
 import * as path from "path";
 import * as fs from "fs";
 import * as yaml from "js-yaml";
-import { parseDateString } from "../../../src/commands";
+import { parseDateString } from "../../../src/ledgerDates";
 import { getTestCaseDirectories } from "../../testUtils";
 
 interface TestConfig {

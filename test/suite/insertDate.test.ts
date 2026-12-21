@@ -2,8 +2,7 @@
 // Ensures the command inserts today's date in YYYY-MM-DD format
 
 import * as assert from "assert";
-import * as vscode from "vscode";
-import { formatDateForLedger } from "../../src/commands";
+import { formatDateForLedger } from "../../src/ledgerDates";
 
 suite("formatDateForLedger Unit Tests", () => {
   test("Should format dates correctly in YYYY-MM-DD format with trailing space", () => {
@@ -39,25 +38,4 @@ suite("formatDateForLedger Unit Tests", () => {
     const dateRegex = /^\d{4}-\d{2}-\d{2} $/;
     assert.match(result, dateRegex);
   });
-});
-
-suite("Insert Date Command Integration Tests", () => {
-  test("Insert date command should be registered", async () => {
-    // Ensure extension is activated
-    const extension = vscode.extensions.getExtension("glasser.ledger-mode");
-    if (extension && !extension.isActive) {
-      await extension.activate();
-    }
-
-    // Ensure command is available
-    const commands = await vscode.commands.getCommands();
-    assert.ok(
-      commands.includes("ledger.insertDate"),
-      "ledger.insertDate command should be registered",
-    );
-  });
-
-  // Note: The enhanced insert date command now prompts for user input,
-  // so we can't easily test the interactive behavior in automated tests.
-  // The core functionality is tested in insertDateWithPrompt.test.ts
 });

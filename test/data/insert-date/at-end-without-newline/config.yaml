@@ -1,0 +1,3 @@
+description: At the end of a file with no final newline the date still gets its own line, after a blank one
+date: "2024-02-01"
+cursorLine: 3

@@ -1,0 +1,3 @@
+description: A blank line already at the end is not doubled
+date: "2024-02-01"
+cursorLine: 3
