@@ -5,7 +5,7 @@ import * as assert from "assert";
 import * as fs from "fs";
 import * as path from "path";
 import * as yaml from "yaml";
-import { LedgerCli } from "../../src/ledgerCli";
+import { LedgerCli, LedgerCommandError } from "../../src/ledgerCli";
 import {
   LedgerPosting,
   ReconcileLedgerInterface,
@@ -40,6 +40,27 @@ suite("ReconcileLedgerInterface", () => {
       const config = yaml.parse(configContent);
 
       const ledgerInterface = new ReconcileLedgerInterface(inputPath);
+
+      // A file ledger rejects must make every query fail, with ledger's own
+      // message available to show the user.
+      if (config.expected_failure) {
+        const queries = [
+          () => ledgerInterface.getAccounts(),
+          () =>
+            ledgerInterface.getUnclearedTransactionsForAccount(config.account),
+          () => ledgerInterface.getLastClearedTransaction(config.account),
+          () => ledgerInterface.getClearedAndPendingBalance(config.account),
+        ];
+        for (const query of queries) {
+          await assert.rejects(
+            query,
+            (error: Error) =>
+              error instanceof LedgerCommandError &&
+              error.result.stderr.includes("Transaction does not balance"),
+          );
+        }
+        return;
+      }
 
       // Test get_accounts if expected_accounts is defined
       if (config.expected_accounts) {

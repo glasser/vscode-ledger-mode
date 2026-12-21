@@ -1,9 +1,7 @@
 // Interface to the ledger CLI for reconciliation data extraction
 // Gets accounts, uncleared transactions, and balance information
 
-import { spawn } from "child_process";
-import { ledgerProcessGate } from "./coalesce";
-import * as vscode from "vscode";
+import { runLedgerOrThrow } from "./ledgerCli";
 import { SExpParser, SExpValue } from "./sexpParser";
 
 export interface LedgerPosting {
@@ -21,128 +19,67 @@ export interface ReconciliationEntry {
   accountPostings: LedgerPosting[];
 }
 
+// Every method here throws a LedgerCommandError if ledger fails (for
+// example because the file has an error). Callers must show that to the
+// user: an empty result would look like a real answer.
 export class ReconcileLedgerInterface {
-  private ledgerPath: string;
-  private sexpParser: SExpParser;
+  private sexpParser = new SExpParser();
 
-  constructor(private ledgerFile: string) {
-    this.ledgerPath = vscode.workspace
-      .getConfiguration("ledger")
-      .get("executablePath", "ledger");
-    this.sexpParser = new SExpParser();
-  }
+  constructor(private ledgerFile: string) {}
 
   private runLedgerCommand(args: string[]): Promise<string> {
-    return ledgerProcessGate.run(() => this.spawnLedger(args));
-  }
-
-  private spawnLedger(args: string[]): Promise<string> {
-    return new Promise((resolve, reject) => {
-      const fullArgs = [
-        "-f",
-        this.ledgerFile,
-        "--no-aliases",
-        "--no-pager",
-        "--price-db",
-        "/dev/null",
-        ...args,
-      ];
-      const ledger = spawn(this.ledgerPath, fullArgs);
-
-      let stdout = "";
-      let stderr = "";
-
-      ledger.stdout.on("data", (data) => {
-        stdout += data.toString();
-      });
-
-      ledger.stderr.on("data", (data) => {
-        stderr += data.toString();
-      });
-
-      ledger.on("close", (code) => {
-        if (code === 0) {
-          resolve(stdout);
-        } else {
-          reject(new Error(`Ledger exited with code ${code}: ${stderr}`));
-        }
-      });
-
-      /* c8 ignore start - only fires if the ledger executable itself can't
-         be launched (e.g. missing binary); not reproducible against the
-         real ledger CLI without mocking child_process.spawn */
-      ledger.on("error", (error) => {
-        reject(error);
-      });
-      /* c8 ignore stop */
-    });
+    return runLedgerOrThrow([
+      "-f",
+      this.ledgerFile,
+      "--no-aliases",
+      "--no-pager",
+      "--price-db",
+      "/dev/null",
+      ...args,
+    ]);
   }
 
   async getAccounts(): Promise<string[]> {
-    try {
-      const output = await this.runLedgerCommand(["accounts"]);
-      const accounts = output
-        .split("\n")
-        .map((line) => line.trim())
-        .filter((line) => line.length > 0);
-      return accounts.sort();
-    } catch {
-      return [];
-    }
+    const output = await this.runLedgerCommand(["accounts"]);
+    return output
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0)
+      .sort();
   }
 
   async getUnclearedTransactionsForAccount(
     account: string,
   ): Promise<ReconciliationEntry[]> {
-    try {
-      const output = await this.runLedgerCommand([
-        "--uncleared",
-        "emacs",
-        account,
-      ]);
-      return this.parseLedgerEmacsOutput(output);
-    } catch {
-      return [];
-    }
+    const output = await this.runLedgerCommand([
+      "--uncleared",
+      "emacs",
+      account,
+    ]);
+    return this.parseLedgerEmacsOutput(output);
   }
 
   async getLastClearedTransaction(
     account: string,
   ): Promise<ReconciliationEntry | null> {
-    try {
-      const output = await this.runLedgerCommand([
-        "--cleared",
-        "emacs",
-        account,
-      ]);
-      const transactions = this.parseLedgerEmacsOutput(output);
-      return transactions.length > 0
-        ? transactions[transactions.length - 1]
-        : null;
-    } catch {
-      return null;
-    }
+    const output = await this.runLedgerCommand(["--cleared", "emacs", account]);
+    const transactions = this.parseLedgerEmacsOutput(output);
+    return transactions.length > 0
+      ? transactions[transactions.length - 1]
+      : null;
   }
 
   async getClearedAndPendingBalance(account: string): Promise<string> {
-    try {
-      const output = await this.runLedgerCommand([
-        "--limit",
-        "cleared or pending",
-        "balance",
-        account,
-      ]);
-      const lines = output.trim().split("\n");
-      if (lines.length > 0 && lines[0].trim()) {
-        const parts = lines[0].trim().split(/\s+/);
-        if (parts.length > 0) {
-          return parts[0];
-        }
-      }
-      return "$0.00";
-    } catch {
-      return "$0.00";
-    }
+    const output = await this.runLedgerCommand([
+      "--limit",
+      "cleared or pending",
+      "balance",
+      account,
+    ]);
+    // The first column of the first line is the total; no output at all
+    // means nothing is cleared or pending yet.
+    const total = output.trim().split("\n")[0].trim().split(/\s+/)[0];
+    return total || "$0.00";
   }
 
   private parseLedgerEmacsOutput(output: string): ReconciliationEntry[] {

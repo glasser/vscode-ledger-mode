@@ -1,3 +1,0 @@
-description: getUnclearedTransactionsForAccount should return an empty list rather than throw when ledger CLI exits non-zero (e.g. an unbalanced transaction)
-account: "Assets:Checking"
-expected: []
