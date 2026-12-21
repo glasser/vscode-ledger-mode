@@ -12,11 +12,18 @@ export class NowMarkerProvider {
   constructor(currentDateOverrideForTesting?: Date) {
     this.currentDateOverrideForTesting = currentDateOverrideForTesting ?? null;
 
-    // Create decoration type for the "now" marker
+    // Create decoration type for the "now" marker.
+    // The label gets its own foreground/background pair (designed by VSCode
+    // to be legible together in every theme) rather than relying on the
+    // whole-line tint, which is nearly transparent in light themes and made
+    // a hardcoded white label invisible.
     this.decorationType = vscode.window.createTextEditorDecorationType({
       before: {
-        contentText: "→ NOW ",
-        color: "white",
+        contentText: " → NOW ",
+        color: new vscode.ThemeColor("statusBarItem.warningForeground"),
+        backgroundColor: new vscode.ThemeColor(
+          "statusBarItem.warningBackground",
+        ),
         fontWeight: "bold",
         margin: "0 8px 0 0",
       },
