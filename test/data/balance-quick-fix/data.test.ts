@@ -2,7 +2,7 @@ import * as assert from "assert";
 import * as vscode from "vscode";
 import * as fs from "fs";
 import * as path from "path";
-import * as yaml from "js-yaml";
+import * as yaml from "yaml";
 import { BalanceQuickFixProvider } from "../../../src/balanceQuickFix";
 import { getTestCaseDirectories } from "../../testUtils";
 
@@ -24,7 +24,7 @@ suite("Balance Quick Fix Data Tests", () => {
 
       // Read test configuration
       const configContent = fs.readFileSync(configPath, "utf8");
-      const config = yaml.load(configContent) as QuickFixTestConfig;
+      const config = yaml.parse(configContent) as QuickFixTestConfig;
 
       // Read input and expected content
       const inputContent = fs.readFileSync(inputPath, "utf8");

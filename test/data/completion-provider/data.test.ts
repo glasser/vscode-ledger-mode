@@ -5,7 +5,7 @@ import * as assert from "assert";
 import * as vscode from "vscode";
 import * as path from "path";
 import * as fs from "fs";
-import * as yaml from "js-yaml";
+import * as yaml from "yaml";
 import { getTestCaseDirectories } from "../../testUtils";
 
 interface CompletionTestConfig {
@@ -41,7 +41,7 @@ suite("Completion Provider Data-Driven Tests", () => {
 
       // Read test files
       const inputContent = fs.readFileSync(inputPath, "utf8");
-      const config: CompletionTestConfig = yaml.load(
+      const config: CompletionTestConfig = yaml.parse(
         fs.readFileSync(configPath, "utf8"),
       ) as CompletionTestConfig;
 

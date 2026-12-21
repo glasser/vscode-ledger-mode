@@ -3,7 +3,7 @@
 
 import * as fs from "fs";
 import * as path from "path";
-import * as yaml from "js-yaml";
+import * as yaml from "yaml";
 
 export interface QuickFixTestConfig {
   description: string;
@@ -33,7 +33,7 @@ export function getTestCases(): QuickFixTestCase[] {
     const expectedPath = path.join(testCaseDir, "expected.ledger");
 
     const configContent = fs.readFileSync(configPath, "utf8");
-    const config = yaml.load(configContent) as QuickFixTestConfig;
+    const config = yaml.parse(configContent) as QuickFixTestConfig;
 
     const input = fs.readFileSync(inputPath, "utf8");
     const expected = fs.readFileSync(expectedPath, "utf8");

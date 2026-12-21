@@ -1,7 +1,7 @@
 // Template helpers for date parsing tests
 import * as fs from "fs";
 import * as path from "path";
-import * as yaml from "js-yaml";
+import * as yaml from "yaml";
 
 export function isNumeric(value: string): boolean {
   return /^\d+$/.test(value);
@@ -34,7 +34,7 @@ export function loadTestCases(dataDir: string) {
   for (const dir of dirs) {
     const configPath = path.join(dataDir, dir, "config.yaml");
     if (fs.existsSync(configPath)) {
-      const config = yaml.load(fs.readFileSync(configPath, "utf8"));
+      const config = yaml.parse(fs.readFileSync(configPath, "utf8"));
       testCases.push({
         name: dir.replace(/-/g, " ").replace(/\b\w/g, (l) => l.toUpperCase()),
         config: config,

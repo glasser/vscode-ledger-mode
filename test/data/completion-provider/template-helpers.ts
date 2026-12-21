@@ -3,7 +3,7 @@
 // Helper functions for completion-provider template
 // Ported from test/generators/completion-provider.ts
 
-import * as yaml from "js-yaml";
+import * as yaml from "yaml";
 
 // Provides ledger syntax highlighting, YAML formatting, and test organization
 
@@ -66,11 +66,7 @@ export function formatYamlConfig(config: any): string {
   if (!config) {
     return "";
   }
-  return yaml.dump(config, {
-    quotingType: '"',
-    forceQuotes: false,
-    lineWidth: -1,
-  });
+  return yaml.stringify(config, { lineWidth: 0 });
 }
 
 // Helper to get negative assertions as an array for template use

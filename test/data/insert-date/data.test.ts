@@ -7,7 +7,7 @@ import * as fs from "fs";
 import * as path from "path";
 import * as sinon from "sinon";
 import * as vscode from "vscode";
-import * as yaml from "js-yaml";
+import * as yaml from "yaml";
 import { planDateInsertion } from "../../../src/ledgerDates";
 import { getTestCaseDirectories } from "../../testUtils";
 
@@ -39,7 +39,7 @@ suite("Insert Date Data Tests", () => {
       fs.readFileSync(path.join(testCaseDir, file), "utf8");
 
     test(name, async () => {
-      const config = yaml.load(read("config.yaml")) as InsertDateConfig;
+      const config = yaml.parse(read("config.yaml")) as InsertDateConfig;
       const input = read("input.ledger");
       const expected = read("expected.ledger");
 

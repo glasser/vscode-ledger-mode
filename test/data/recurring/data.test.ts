@@ -2,7 +2,7 @@
 import * as assert from "assert";
 import * as path from "path";
 import * as fs from "fs";
-import * as yaml from "js-yaml";
+import * as yaml from "yaml";
 import { RecurringTransactionProcessor } from "../../../src/recurringTransactions";
 import { getTestCaseDirectories } from "../../testUtils";
 
@@ -26,7 +26,7 @@ suite("Recurring Transaction Data Tests", () => {
 
       // Read test configuration
       const configContent = fs.readFileSync(configPath, "utf8");
-      const config = yaml.load(configContent) as TestConfig;
+      const config = yaml.parse(configContent) as TestConfig;
 
       const input = fs.readFileSync(inputPath, "utf8");
       const processor = new RecurringTransactionProcessor();

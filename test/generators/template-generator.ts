@@ -4,6 +4,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import * as Handlebars from "handlebars";
+import * as yaml from "yaml";
 
 // Read CSS files directly from assets directory
 const cssAssetsDir = path.join(__dirname, "..", "..", "assets");
@@ -149,6 +150,7 @@ function loadTemplateHelpers(testDataDir: string): void {
       // Use require to load the TypeScript file directly
       // Note: This requires ts-node to be available
       delete require.cache[require.resolve(helpersPath)];
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
       const helpers = require(helpersPath);
 
       // Register all exported functions as Handlebars helpers
@@ -340,9 +342,8 @@ function loadTestCaseFromDirectory(dirPath: string): TestCase | null {
           }
         } else if (ext === ".yaml" || ext === ".yml") {
           try {
-            const yaml = require("js-yaml");
             const content = fs.readFileSync(filePath, "utf8");
-            testCase[baseName] = yaml.load(content);
+            testCase[baseName] = yaml.parse(content);
             testCase[baseName + "Yaml"] = content; // Keep original YAML text too
           } catch (e) {
             console.warn(`Could not parse YAML file ${filePath}:`, e);
