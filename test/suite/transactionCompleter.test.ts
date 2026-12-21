@@ -996,8 +996,8 @@ suite("TransactionCompleter Tests", () => {
       // Should handle template with no postings
       await vscode.commands.executeCommand("ledger.completeTransaction");
 
-      // Should not crash
-      assert.ok(true, "Should handle empty postings template");
+      // Nothing to copy: the document is left as it was
+      assert.strictEqual(document.getText(), content);
     });
   });
 });

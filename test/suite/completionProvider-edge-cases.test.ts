@@ -170,26 +170,18 @@ invalid-line-without-date
         position,
       );
 
-    // Should handle special characters in completions
-    if (completions && completions.items.length > 0) {
-      const specialItem = completions.items.find((item) => {
-        const label =
-          typeof item.label === "string" ? item.label : item.label.label;
-        return label.includes("!@#");
-      });
-      if (specialItem) {
-        assert.ok(true, "Should handle special characters");
-      }
-
-      const unicodeItem = completions.items.find((item) => {
-        const label =
-          typeof item.label === "string" ? item.label : item.label.label;
-        return label.includes("café");
-      });
-      if (unicodeItem) {
-        assert.ok(true, "Should handle Unicode characters");
-      }
-    }
+    // Payees with special characters and with accents are both offered
+    const labels = completions.items.map((item) =>
+      typeof item.label === "string" ? item.label : item.label.label,
+    );
+    assert.ok(
+      labels.some((label) => label.includes("!@#")),
+      `special characters: ${labels.join(", ")}`,
+    );
+    assert.ok(
+      labels.some((label) => label.includes("café")),
+      `accents: ${labels.join(", ")}`,
+    );
   });
 
   test("Should handle completion with deeply nested accounts", async () => {
@@ -217,16 +209,13 @@ invalid-line-without-date
       );
 
     // Should provide account completions for nested accounts
-    if (completions && completions.items.length > 0) {
-      const deepAccount = completions.items.find((item) => {
-        const label =
-          typeof item.label === "string" ? item.label : item.label.label;
-        return label.includes("Bank:Checking:Primary");
-      });
-      if (deepAccount) {
-        assert.ok(true, "Should handle deeply nested account names");
-      }
-    }
+    const labels = completions.items.map((item) =>
+      typeof item.label === "string" ? item.label : item.label.label,
+    );
+    assert.ok(
+      labels.includes("Assets:Bank:Checking:Primary:Joint:Account"),
+      labels.join(", "),
+    );
   });
 
   test("Should handle completion at end of file", async () => {
