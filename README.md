@@ -8,10 +8,9 @@ This extension is entirely designed for my own use: I've taken all the features 
 
 ### Syntax Highlighting
 
-- Emacs-inspired styling with transaction state-based color coding that works with any VSCode theme
-- Visual hierarchy where cleared (`*`) transactions are dimmed, uncleared transactions are prominent, and pending (`!`) transactions are highlighted
-- Bold dates for easy scanning
-- Uses semantic markup scopes that adapt to your current VSCode theme
+- Emacs-inspired styling where a transaction's state decides how it looks
+- Cleared (`*`) transactions are dimmed (a fixed grey), uncleared ones use your theme's normal text colour with the payee in bold, and pending (`!`) ones are highlighted
+- Everything else (dates, amounts, comments, directives) is coloured by your VSCode theme
 - Support for all Ledger file format elements: transactions, accounts, amounts, comments, and directives
 
 ### Error-Tolerant Autocompletion
@@ -20,13 +19,14 @@ This extension is entirely designed for my own use: I've taken all the features 
 - Account completion with hierarchical support
 - Works even when your file has syntax errors or unbalanced transactions
 - Context-aware completion that knows whether you're on a transaction line or posting line
-- Frequency-based sorting with most common completions appearing first
+- Sorted by use, weighted towards recent use: each use counts half as much for every two years of age
 
 ### Error Diagnostics
 
 - Real-time validation using the `ledger` CLI
 - Errors and warnings appear in VSCode's Problems panel
-- Debounced checking for performance (1-second delay after typing)
+- Checks what is in the editor, saved or not, one second after you stop typing
+- An error inside an `include`d file is shown on the `include` line, with a link to where it really is
 - Automatic clearing of diagnostics when files are closed
 
 ### Balance Reports
@@ -42,9 +42,10 @@ This extension is entirely designed for my own use: I've taken all the features 
 ### File Organization & Formatting
 
 - Format on Save: automatically organize ledger files when you save (configurable)
-- Transaction sorting: sort transactions chronologically while preserving comments
+- Transaction sorting: sort transactions chronologically. Comments travel with the transaction below them, and everything above the first transaction (includes, directives, a file header) stays at the top
 - Amount alignment: align posting amounts to consistent columns for readability
-- Data preservation: robust validation ensures no financial data is lost during organization
+- Data preservation: the result is checked against the original and discarded if any transaction would mean something different
+- A blank line ends a transaction, as in ledger; gaps between transactions are normalised to one blank line
 - Indentation detection: respects existing indentation style (1-space, 4-space, etc.)
 - Comment preservation: maintains all comments and associates them with correct transactions
 
@@ -72,6 +73,18 @@ This extension is entirely designed for my own use: I've taken all the features 
 - Individual posting control: break apart consolidated transactions to control individual postings
 - Supports all reconciliation markers: uncleared, cleared (`*`), and pending (`!`)
 
+### Reconcile View
+
+- Command: "Ledger: Reconcile" lists an account's uncleared postings next to the cleared-plus-pending balance and, optionally, a target balance to reconcile against
+- Space toggles a posting between uncleared and pending; Clear All turns pending into cleared
+- Changes are written to the file. If the file has unsaved edits the view refuses and offers to save first
+- If ledger can't read the file, the view shows ledger's error instead of a list
+
+### Recurring Transactions
+
+- A transaction whose header ends with a note like `; RECUR:1m` (also `y`, `w`, `d`) is a template
+- Command: "Ledger: Generate Recurring Transactions" copies each template forward up to a date you choose; the note moves to the newest copy
+
 ### Navigation Features
 
 - Jump to Now marker: command to quickly navigate to today's position in chronologically-sorted files
@@ -84,7 +97,7 @@ This extension is entirely designed for my own use: I've taken all the features 
   - Install from: https://ledger-cli.org/download.html
   - Or via package managers: `brew install ledger`, `apt install ledger`, etc.
 
-Note: The extension will work for syntax highlighting and basic features even without the Ledger CLI installed, but autocompletion, diagnostics, and reports require it.
+Note: Syntax highlighting, autocompletion, formatting and the editing commands work without the Ledger CLI. Diagnostics, balance reports and the reconcile view require it.
 
 ## Installation
 
@@ -93,11 +106,11 @@ Note: The extension will work for syntax highlighting and basic features even wi
 ## Usage
 
 1. Open a Ledger file: Files with the `.ledger` extension are automatically recognized
-2. Start typing: Get Emacs-style syntax highlighting immediately that adapts to your current VSCode theme
+2. Start typing: Get Emacs-style syntax highlighting immediately
 3. Autocompletion:
    - On transaction lines: Type a space after the date to get payee suggestions
    - On posting lines: Type account names to get account suggestions
-4. Error checking: Save the file to see validation errors in the Problems panel
+4. Error checking: Validation errors appear in the Problems panel shortly after you stop typing
 5. Balance reports: Use Command Palette → "Ledger: Show Balance Report"
 6. Transaction completion: Type a payee name and press `Ctrl+C Tab`
 7. Format on save: Enable in VSCode settings or manually format with `Shift+Alt+F`
@@ -142,7 +155,7 @@ You can configure balance reports by adding a comment directive at the top of yo
 
 ### Prerequisites
 
-- Node.js 16+ and npm (or use mise - see setup below)
+- Node.js 24 and npm (or use mise - see setup below)
 - VSCode
 
 ### Setup
@@ -187,7 +200,7 @@ The extension includes comprehensive tests using `@vscode/test-cli`:
 - **Unit tests**: Core functionality, transaction parsing, formatting logic
 - **Data-driven tests**: File-based organize/format test cases with YAML configurations
 - **VSCode integration tests**: Extension activation, language registration, formatter integration
-- **CLI tests**: Ledger binary integration (skipped if not available)
+- **CLI tests**: Ledger binary integration (these fail if `ledger` is not installed, on purpose)
 - **TextMate grammar tests**: Syntax highlighting validation
 - **Error-tolerant parsing tests**: Validates functionality with malformed files
 - **Comprehensive test coverage** of all major functionality with **100% code coverage**
@@ -213,29 +226,47 @@ npm run package
 
 ```
 vscode-ledger-mode/
-├── src/                           # TypeScript source code
-│   ├── extension.ts               # Main extension entry point
-│   ├── ledgerCli.ts              # Ledger CLI integration
-│   ├── transactionCompletion.ts  # C-c TAB completion logic
-│   ├── completionProvider.ts     # Autocompletion provider
-│   ├── diagnosticProvider.ts     # Error diagnostics provider
-│   ├── balanceReportView.ts      # Balance report webview
-│   ├── commands.ts               # VSCode commands
-│   ├── documentFormatter.ts      # Document formatting
-│   ├── ledgerOrganizer.ts        # File organization logic
-│   ├── reconciliationToggler.ts  # C-c C-c reconciliation logic
-│   ├── nowMarker.ts              # Current date navigation
-│   └── errorFormattingCss.ts     # Error styling constants
-├── syntaxes/                     # TextMate grammar
-│   └── ledger.tmLanguage.json    # Syntax highlighting rules
-├── test/                         # Test suites
-│   ├── suite/                    # Unit test cases
-│   ├── data/                     # Data-driven test fixtures
-│   ├── testUtils.ts              # Shared test utilities
-│   └── generators/               # HTML preview generators
-├── package.json                  # Extension manifest
-├── CLAUDE.md                     # Development guide for Claude Code
-└── README.md                     # This file
+├── src/
+│   ├── extension.ts                # Entry point: registers everything below
+│   ├── commands.ts                 # The commands in the Command Palette
+│   │
+│   ├── ledgerSyntax.ts             # Reads header and posting lines; finds transactions
+│   ├── transactionStatus.ts        # Rules for cleared/pending markers
+│   ├── ledgerDates.ts              # Parsing typed dates; where a date belongs in a file
+│   │
+│   ├── ledgerOrganizer.ts          # Sorting and formatting
+│   ├── documentFormatter.ts        # Hooks the organizer into VSCode formatting
+│   ├── reconciliationToggler.ts    # C-c C-c
+│   ├── transactionCompletion.ts    # C-c TAB
+│   ├── completionProvider.ts       # Payee and account suggestions
+│   ├── completionCache.ts          # Per-document usage scores for suggestions
+│   ├── recurringTransactions.ts    # RECUR templates
+│   ├── balanceQuickFix.ts          # Quick fix for small imbalances
+│   ├── nowMarker.ts                # "Now" marker and Jump to Now
+│   │
+│   ├── ledgerCli.ts                # Running ledger; reading its errors
+│   ├── coalesce.ts                 # Keeps the number of ledger processes down
+│   ├── diagnosticProvider.ts       # Problems panel
+│   ├── balanceReportView.ts        # Balance report webview
+│   ├── reconcileView.ts            # Reconcile webview: behaviour
+│   ├── reconcileViewHtml.ts        # Reconcile webview: page
+│   ├── reconcileLedgerInterface.ts # Queries ledger for the reconcile view
+│   ├── reconcileFileEditor.ts      # Writes status changes to the file
+│   ├── reconcileBalanceParser.ts   # Parses a typed target balance
+│   ├── sexpParser.ts               # Reads ledger's `emacs` output
+│   ├── ledgerErrorHtml.ts          # Error page shared by the webviews
+│   ├── editorNavigation.ts         # Opening a file at a line
+│   └── errorFormattingCss.ts, ansiColorsCss.ts  # Shared styles
+├── syntaxes/
+│   └── ledger.tmLanguage.json      # Syntax highlighting rules
+├── test/
+│   ├── suite/                      # Tests written as code
+│   ├── data/                       # Data-driven tests: cases are files on disk
+│   ├── testUtils.ts                # Shared test utilities
+│   └── generators/                 # HTML preview generators
+├── package.json                    # Extension manifest
+├── CLAUDE.md                       # Development guide for Claude Code
+└── README.md                       # This file
 ```
 
 ## Contributing
@@ -279,13 +310,13 @@ If you see errors about the ledger command not being found:
 
 ### Autocompletion Not Working
 
-1. Ensure the Ledger CLI is installed and working
-2. Check that your Ledger file is valid (no syntax errors)
-3. Save the file first - completion data is extracted from saved content
+1. Check the file's language mode is "Ledger"
+2. Suggestions come from the payees and accounts already in the file, so a new file has none to offer
+3. Payees are suggested on a transaction's header line after the date; accounts on indented posting lines
 
 ### Tests Failing
 
-Some tests require the Ledger CLI to be installed. Tests will skip gracefully if it's not available, but for full testing coverage, install the Ledger binary.
+The tests require the Ledger CLI to be installed, and fail without it. They also open a real VSCode window; using the computer while they run can make a test fail spuriously.
 
 ## Development Notes
 

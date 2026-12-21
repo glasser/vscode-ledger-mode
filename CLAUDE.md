@@ -36,11 +36,18 @@ This is a comprehensive VSCode extension for [Ledger](https://ledger-cli.org/) a
 
 **Ledger CLI Integration (`src/ledgerCli.ts`)**: Central interface to the external `ledger` binary. Handles subprocess execution, error parsing, and data extraction (accounts, payees, validation, balance reports).
 
-**Multiple Transaction Parsers**: The codebase intentionally contains different parsers optimized for different purposes:
+**One reading of ledger syntax (`src/ledgerSyntax.ts`)**: Every feature that reads or edits transactions uses this module to parse header and posting lines and to decide where a transaction starts and ends. It follows what the ledger CLI does, checked against the real binary:
 
-- `LedgerOrganizer`: For formatting/organizing - intentionally skips blank lines within transactions to clean up malformed files
-- `TransactionCompleter`: For transaction completion - correctly treats blank lines as transaction terminators per ledger syntax
-- `ReconciliationToggler`: For toggling transaction states - also respects blank line termination
+- A transaction is a header line plus the indented lines below it. A blank line or a non-indented line ends it. There is no feature-specific variation on this.
+- Dates use `-` or `/`. A header may have an effective date (`date=date`); the status marker goes after both.
+- A `;` starts a header note only after two spaces or a tab. After a single space it is part of the payee.
+- An indented line starting with `;` is a comment, never a posting: it is never given a status and never moved.
+- The account ends at two spaces or a tab.
+- `parseHeader` returns `null` for a header it can't fully read. Callers must then leave the transaction alone rather than guess.
+
+`src/transactionStatus.ts` holds the rules for status markers (one marker on the header when every posting agrees, markers on postings otherwise), shared by `Ctrl+C Ctrl+C` and the reconcile view.
+
+`src/ledgerDates.ts` holds date handling: parsing what a person types, and where a date belongs in a file.
 
 ### Key Features
 
@@ -48,11 +55,11 @@ This is a comprehensive VSCode extension for [Ledger](https://ledger-cli.org/) a
 
 **Transaction Completion (`src/transactionCompletion.ts`)**: `Ctrl+C Tab` analyzes existing transactions for the same payee and suggests common posting patterns via QuickPick.
 
-**File Organization (`src/ledgerOrganizer.ts`)**: Sorts transactions chronologically, aligns amounts to consistent columns, preserves comments and associates them with transactions. Includes robust validation to prevent data loss.
+**File Organization (`src/ledgerOrganizer.ts`)**: Sorts transactions chronologically and aligns amounts to consistent columns. Comments travel with the transaction below them; everything above the first transaction stays at the top. The result is checked against the original and refused if any transaction would mean something different.
 
-**Autocompletion (`src/completionProvider.ts`)**: Context-aware completion for payees (on transaction lines) and accounts (on posting lines). Uses caching with configurable expiration.
+**Autocompletion (`src/completionProvider.ts`)**: Context-aware completion for payees (on transaction lines) and accounts (on posting lines). Results are cached per document until its text changes. Suggestions are ranked by use, with each use counting half as much for every two years of age.
 
-**Real-time Diagnostics (`src/diagnosticProvider.ts`)**: Integrates with ledger CLI for validation, shows errors/warnings in VSCode Problems panel with debounced checking.
+**Real-time Diagnostics (`src/diagnosticProvider.ts`)**: Pipes the editor's text (saved or not) to the ledger CLI one second after typing stops, and shows errors/warnings in the VSCode Problems panel. An error inside an included file is shown on the `include` line.
 
 **Balance Reports (`src/balanceReportView.ts`)**: Webview-based reports that auto-update on file changes. Supports custom price databases via `; price-db: path` comment directive.
 
@@ -60,10 +67,10 @@ This is a comprehensive VSCode extension for [Ledger](https://ledger-cli.org/) a
 
 ### Testing Strategy
 
-- **Data-driven tests**: Test cases in `test/format-data/` and `test/organize-data/` with input/expected pairs
-- **TextMate grammar tests**: `test/syntax-tests/` using `vscode-tmgrammar-test` library
+- **Data-driven tests**: Test cases in `test/data/<feature>/`, one directory per case, with input/expected pairs
+- **TextMate grammar tests**: `test/data/syntax/` using `vscode-tmgrammar-test` library
 - **VSCode integration tests**: Extension activation, language registration, formatter integration
-- **CLI integration tests**: Gracefully skip if ledger binary not available
+- **CLI integration tests**: Run the real ledger binary, and fail if it isn't installed
 - **100% code coverage requirement**: Use `npm run test:coverage` to verify
 
 ### File Organization Patterns
@@ -76,7 +83,6 @@ Tests are organized by feature area with descriptive names. Format/organize test
 - ESLint + Prettier for code quality
 - TypeScript strict mode enabled
 - Extension works without ledger CLI for basic features, requires it for advanced functionality
-- All transaction parsing respects that different parsers have different requirements for blank line handling
 
 ### Development Workflow and Patterns
 
@@ -86,7 +92,7 @@ Tests are organized by feature area with descriptive names. Format/organize test
 
 **Code Comments**: When encountering seemingly incorrect behavior (like blank line handling), investigate thoroughly. Sometimes apparent bugs are actually intentional design decisions for specific use cases. Add clear explanatory comments rather than "fixing" working code.
 
-**Multiple Parser Pattern**: This codebase intentionally uses different transaction parsers for different purposes. When working on parsing logic, understand which parser you're modifying and why it might handle edge cases differently from others.
+**Ledger Syntax Questions**: When unsure how ledger treats some syntax, run the real `ledger` on a small example rather than reasoning about it, then record the answer as a case in `test/data/ledger-syntax/`.
 
 **TextMate Grammar Testing**: Use the `vscode-tmgrammar-test` library for syntax highlighting tests. Test files use ledger comment syntax (`;`) and caret positioning to verify specific token scopes.
 
