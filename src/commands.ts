@@ -10,6 +10,7 @@ import { ReconciliationToggler } from "./reconciliationToggler";
 const chrono = require("chrono-node");
 import { RecurringTransactionProcessor } from "./recurringTransactions";
 import { ReconcileViewProvider } from "./reconcileView";
+import { parseLeadingDate } from "./ledgerSyntax";
 
 export function formatDateForLedger(date?: Date): string {
   const today = date || new Date();
@@ -95,17 +96,9 @@ export function findDatePosition(content: string, targetDate: Date): number {
 
   // Find the position where target date would go
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const dateMatch = line.match(/^(\d{4}[/-]\d{2}[/-]\d{2})/);
+    const lineDate = parseLeadingDate(lines[i]);
 
-    if (dateMatch) {
-      const dateParts = dateMatch[1].split(/[/-]/);
-      const lineDate = new Date(
-        parseInt(dateParts[0]),
-        parseInt(dateParts[1]) - 1,
-        parseInt(dateParts[2]),
-      );
-
+    if (lineDate) {
       // If we find a date that's after target, insert before this line
       if (lineDate > target) {
         // Prefer the blank line before the transaction

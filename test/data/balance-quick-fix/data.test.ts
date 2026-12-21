@@ -77,24 +77,12 @@ suite("Balance Quick Fix Data Tests", () => {
         const action = actions[0];
         assert.ok(action.edit, "Action should have an edit");
 
-        const edits = action.edit.get(document.uri);
-        assert.ok(edits && edits.length > 0, "Should have edit operations");
-
-        // Apply edits to get result
-        let resultContent = inputContent;
-        const sortedEdits = edits.sort(
-          (a, b) => b.range.start.line - a.range.start.line,
-        );
-
-        for (const edit of sortedEdits) {
-          const lines = resultContent.split("\n");
-          lines.splice(edit.range.start.line, 0, edit.newText.trimEnd());
-          resultContent = lines.join("\n");
-        }
+        // Really apply the edit, so the test sees what the user would
+        assert.ok(await vscode.workspace.applyEdit(action.edit));
 
         assert.strictEqual(
-          resultContent.trim(),
-          expectedContent.trim(),
+          document.getText(),
+          expectedContent,
           `Quick fix result doesn't match expected for ${testCase}`,
         );
       }

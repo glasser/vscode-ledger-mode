@@ -2,6 +2,7 @@
 // Adds a rounding posting when transactions are off by less than $1
 
 import * as vscode from "vscode";
+import { splitLines, transactionEnd, transactionStart } from "./ledgerSyntax";
 
 export class BalanceQuickFixProvider implements vscode.CodeActionProvider {
   public static readonly providedCodeActionKinds = [
@@ -54,75 +55,33 @@ export class BalanceQuickFixProvider implements vscode.CodeActionProvider {
     offByAmount: number,
   ): vscode.CodeAction | undefined {
     // Find the transaction that has the error
-    const transactionRange = this.findTransactionRange(
-      document,
-      diagnostic.range.start.line,
-    );
-    if (!transactionRange) {
+    const lines = splitLines(document.getText());
+    const start = transactionStart(lines, diagnostic.range.start.line);
+    if (start === -1) {
       return undefined;
     }
+    const end = transactionEnd(lines, start);
 
     // Create the rounding posting with the opposite amount
     const roundingAmount = -offByAmount;
     const formattedAmount = this.formatAmount(roundingAmount);
     const roundingPosting = ` Expenses:Personal:Rounding                           ${formattedAmount}`;
 
-    // Find where to insert the rounding posting (at the end of the transaction)
-    const insertPosition = new vscode.Position(transactionRange.end.line, 0);
+    // Add it as a new line after the transaction's last line. Inserting at
+    // the end of that line (rather than the start of the next) also works
+    // when the transaction is the last thing in a file with no final newline.
+    const insertPosition = new vscode.Position(end, lines[end].length);
 
     const fix = new vscode.CodeAction(
       `Add rounding posting of ${formattedAmount}`,
       vscode.CodeActionKind.QuickFix,
     );
     fix.edit = new vscode.WorkspaceEdit();
-    fix.edit.insert(document.uri, insertPosition, roundingPosting + "\n");
+    fix.edit.insert(document.uri, insertPosition, "\n" + roundingPosting);
     fix.diagnostics = [diagnostic];
     fix.isPreferred = true;
 
     return fix;
-  }
-
-  private findTransactionRange(
-    document: vscode.TextDocument,
-    errorLine: number,
-  ): vscode.Range | undefined {
-    // Find the start of the transaction (date line)
-    let startLine = errorLine;
-    while (startLine >= 0) {
-      const line = document.lineAt(startLine).text;
-      // Check if this is a transaction date line (starts with a date)
-      if (/^\d{4}[-\/]\d{2}[-\/]\d{2}/.test(line.trim())) {
-        break;
-      }
-      startLine--;
-    }
-
-    if (startLine < 0) {
-      return undefined;
-    }
-
-    // Find the end of the transaction (next blank line or next transaction)
-    let endLine = startLine + 1;
-    while (endLine < document.lineCount) {
-      const line = document.lineAt(endLine).text;
-
-      // Stop at blank line
-      if (line.trim() === "") {
-        break;
-      }
-
-      // Stop at next transaction
-      if (/^\d{4}[-\/]\d{2}[-\/]\d{2}/.test(line.trim())) {
-        break;
-      }
-
-      endLine++;
-    }
-
-    return new vscode.Range(
-      new vscode.Position(startLine, 0),
-      new vscode.Position(endLine, 0),
-    );
   }
 
   private formatAmount(amount: number): string {
