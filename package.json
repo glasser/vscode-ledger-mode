@@ -136,28 +136,13 @@
       "editor.tokenColorCustomizations": {
         "textMateRules": [
           {
-            "scope": "entity.name.merchant.uncleared.ledger",
+            "scope": "meta.payee.uncleared.ledger",
             "settings": {
-              "foreground": "#000000",
               "fontStyle": "bold"
             }
           },
           {
-            "scope": "entity.name.account.uncleared.ledger",
-            "settings": {
-              "foreground": "#000000",
-              "fontStyle": ""
-            }
-          },
-          {
-            "scope": "entity.name.merchant.cleared.ledger",
-            "settings": {
-              "foreground": "#808080",
-              "fontStyle": ""
-            }
-          },
-          {
-            "scope": "entity.name.account.cleared.ledger",
+            "scope": "meta.payee.cleared.ledger, meta.account.cleared.ledger",
             "settings": {
               "foreground": "#808080",
               "fontStyle": ""

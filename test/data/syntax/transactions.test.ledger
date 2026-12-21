@@ -4,7 +4,7 @@
 2024-01-15 * Grocery Store
 ; <---------- constant.numeric.date.ledger
 ;          ^ invalid.illegal.ledger
-;            ^^^^^^^^^^^^^ entity.name.merchant.cleared.ledger
+;            ^^^^^^^^^^^^^ meta.payee.cleared.ledger
 
 ; Test pending transaction
 2024-01-16 ! Gas Station
@@ -22,17 +22,34 @@
 ; Test uncleared transaction  
 2024-01-17 Coffee Shop
 ; <---------- constant.numeric.date.ledger
-;          ^^^^^^^^^^^ entity.name.merchant.uncleared.ledger
+;          ^^^^^^^^^^^ meta.payee.uncleared.ledger
 
 ; Test uncleared transaction with inline comment
 2024-01-20 Bookstore  ; bought novels
 ; <---------- constant.numeric.date.ledger
-;          ^^^^^^^^^ entity.name.merchant.uncleared.ledger
+;          ^^^^^^^^^ meta.payee.uncleared.ledger
 ;                     ^^^^^^^^^^^^^^ comment.line.semicolon.ledger
 
 ; Test transaction with inline comment
 2024-01-18 * Supermarket  ; bought groceries
 ; <---------- constant.numeric.date.ledger
 ;          ^ invalid.illegal.ledger
-;            ^^^^^^^^^^^ entity.name.merchant.cleared.ledger
+;            ^^^^^^^^^^^ meta.payee.cleared.ledger
 ;                         ^^^^^^^^^^^^^^^^^^ comment.line.semicolon.ledger
+
+; A ; after a single space is part of the payee, as in ledger
+2024-01-21 Fish; Chips
+; <---------- constant.numeric.date.ledger
+;          ^^^^^^^^^^^ meta.payee.uncleared.ledger
+
+2024-01-21 * Fish ; Chips
+;            ^^^^^^^^^^^^ meta.payee.cleared.ledger
+
+; A note needs two spaces (or a tab) before its ;
+2024-01-21 * Fish ; Chips  ; takeaway
+;            ^^^^^^^^^^^^ meta.payee.cleared.ledger
+;                          ^^^^^^^^^^ comment.line.semicolon.ledger
+
+2024-01-21 Fish	; after a tab
+;          ^^^^ meta.payee.uncleared.ledger
+;               ^^^^^^^^^^^^^ comment.line.semicolon.ledger
